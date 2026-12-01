@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 
+const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
+
 export default function Reglas() {
   return (
     <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 flex flex-col items-center">
@@ -18,7 +20,9 @@ export default function Reglas() {
               ⚽ REGLAMENTO OFICIAL DEL PRODE MISIONES
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-2">
-              Condiciones generales de participación, puntajes y premios
+              {MODO_GRATUITO
+                ? "Condiciones generales de participación gratuita, puntajes y reconocimientos"
+                : "Condiciones generales de participación, puntajes y premios"}
             </p>
           </div>
 
@@ -31,43 +35,63 @@ export default function Reglas() {
               La participación en Prode Misiones implica la aceptación total e
               incondicional del presente reglamento.
             </p>
-            <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
-              <li>
-                El valor de cada poroto (inscripción por fecha) es de{" "}
-                <strong className="text-white">
-                  $3.000 (tres mil pesos argentinos)
-                </strong>
-                .
-              </li>
-              <li>
-                La adquisición del poroto deberá realizarse mediante
-                transferencia al alias:{" "}
-                <strong className="text-emerald-400 font-mono select-all">
-                  prod-misiones
-                </strong>
-                .
-              </li>
-              <li>
-                La participación quedará confirmada únicamente una vez enviado
-                el comprobante de pago al número{" "}
-                <strong className="text-amber-300">3764-803852</strong>.
-              </li>
-              <li>
-                En caso de realizar el pago y no enviar el comprobante
-                correspondiente, la inscripción será considerada{" "}
-                <strong className="text-red-400">nula</strong>, sin excepción.
-              </li>
-              <li>
-                Cada participante será responsable de verificar que su
-                inscripción haya sido validada correctamente antes del cierre de
-                la fecha.
-              </li>
-              <li>
-                Los pronósticos deberán cargarse antes del inicio de la jornada
-                correspondiente. No se admitirán modificaciones una vez
-                comenzado el primer partido de la fecha.
-              </li>
-            </ul>
+            {MODO_GRATUITO ? (
+              <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                <li>
+                  La participación en esta edición es{" "}
+                  <strong className="text-emerald-400">100% gratuita</strong>{" "}
+                  para todos los usuarios registrados mayores de 18 años, sin
+                  compra de porotos, transferencias ni aranceles de inscripción.
+                </li>
+                <li>
+                  Cada participante registrado queda habilitado automáticamente
+                  para cargar sus pronósticos en las jornadas abiertas.
+                </li>
+                <li>
+                  Los pronósticos deberán cargarse antes del inicio de cada
+                  encuentro. No se admitirán modificaciones una vez comenzado el
+                  partido.
+                </li>
+              </ul>
+            ) : (
+              <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                <li>
+                  El valor de cada poroto (inscripción por fecha) es de{" "}
+                  <strong className="text-white">
+                    $3.000 (tres mil pesos argentinos)
+                  </strong>
+                  .
+                </li>
+                <li>
+                  La adquisición del poroto deberá realizarse mediante
+                  transferencia al alias:{" "}
+                  <strong className="text-emerald-400 font-mono select-all">
+                    prod-misiones
+                  </strong>
+                  .
+                </li>
+                <li>
+                  La participación quedará confirmada únicamente una vez enviado
+                  el comprobante de pago al número{" "}
+                  <strong className="text-amber-300">3764-803852</strong>.
+                </li>
+                <li>
+                  En caso de realizar el pago y no enviar el comprobante
+                  correspondiente, la inscripción será considerada{" "}
+                  <strong className="text-red-400">nula</strong>, sin excepción.
+                </li>
+                <li>
+                  Cada participante será responsable de verificar que su
+                  inscripción haya sido validada correctamente antes del cierre
+                  de la fecha.
+                </li>
+                <li>
+                  Los pronósticos deberán cargarse antes del inicio de la
+                  jornada correspondiente. No se admitirán modificaciones una
+                  vez comenzado el primer partido de la fecha.
+                </li>
+              </ul>
+            )}
           </section>
 
           {/* 2. Sistema de Puntaje */}
@@ -117,93 +141,126 @@ export default function Reglas() {
               🏆 3. Premios
             </h2>
             <p className="text-slate-300 text-sm">
-              Al finalizar cada fecha del fútbol argentino se confeccionará la
-              clasificación final de los participantes.
+              Al finalizar cada fecha se confeccionará la clasificación final de
+              los participantes.
             </p>
 
-            <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
-              <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
-                🥇 Premio Principal
-              </h3>
-              <p className="text-white font-extrabold text-lg">
-                Primer Premio: $30.000 (treinta mil pesos argentinos).
-              </p>
-            </div>
+            {MODO_GRATUITO ? (
+              <>
+                <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
+                  <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                    🥇 Modalidad Recreativa y Promocional
+                  </h3>
+                  <p className="text-white font-bold text-sm sm:text-base">
+                    Competencia gratuita por ranking sin pozos en dinero. Los
+                    reconocimientos o premios promocionales de cada fecha serán
+                    informados previamente por la organización.
+                  </p>
+                </div>
 
-            <div className="space-y-2">
-              <h3 className="text-base font-bold text-slate-100">
-                💳 Condiciones del Premio
-              </h3>
-              <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
-                <li>
-                  El premio será abonado exclusivamente mediante{" "}
-                  <strong className="text-white">
-                    transferencia bancaria o billetera virtual
-                  </strong>
-                  . El pago se realizará una vez finalizada y validada
-                  oficialmente la fecha correspondiente.
-                </li>
-                <li>
-                  Los premios estarán sujetos a una participación mínima de{" "}
-                  <strong className="text-white">
-                    10 participantes confirmados
-                  </strong>
-                  .
-                </li>
-                <li>
-                  La organización podrá verificar resultados, puntajes e
-                  inscripciones antes de efectuar cualquier pago.
-                </li>
-              </ul>
-            </div>
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    🛡️ Verificación de Participación
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    La organización se reserva el derecho de verificar la
+                    identidad de los participantes y el cumplimiento de todas
+                    las condiciones de juego limpio antes de validar los
+                    resultados finales. Ante cuentas duplicadas o intentos de
+                    vulnerar el sistema, se anularán las participaciones
+                    involucradas.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
+                  <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                    🥇 Premio Principal
+                  </h3>
+                  <p className="text-white font-extrabold text-lg">
+                    Primer Premio: $30.000 (treinta mil pesos argentinos).
+                  </p>
+                </div>
 
-            <div className="space-y-2">
-              <h3 className="text-base font-bold text-slate-100">
-                📈 Crecimiento del Pozo
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                Una vez superados los{" "}
-                <strong className="text-white">
-                  30 participantes confirmados
-                </strong>
-                , el pozo de premios podrá incrementarse de manera progresiva
-                según la cantidad de inscriptos de cada fecha. La organización
-                informará oportunamente cualquier incremento en los premios
-                antes del inicio de la jornada correspondiente.
-              </p>
-            </div>
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    💳 Condiciones del Premio
+                  </h3>
+                  <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                    <li>
+                      El premio será abonado exclusivamente mediante{" "}
+                      <strong className="text-white">
+                        transferencia bancaria o billetera virtual
+                      </strong>
+                      . El pago se realizará una vez finalizada y validada
+                      oficialmente la fecha correspondiente.
+                    </li>
+                    <li>
+                      Los premios estarán sujetos a una participación mínima de{" "}
+                      <strong className="text-white">
+                        10 participantes confirmados
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      La organización podrá verificar resultados, puntajes e
+                      inscripciones antes de efectuar cualquier pago.
+                    </li>
+                  </ul>
+                </div>
 
-            <div className="space-y-2">
-              <h3 className="text-base font-bold text-slate-100">
-                🛡️ Reserva y Verificación de Pago
-              </h3>
-              <p className="text-slate-300 text-sm leading-relaxed">
-                La organización se reserva el derecho de verificar la identidad
-                del ganador, la validez de su inscripción y el cumplimiento de
-                todas las condiciones de participación antes de efectuar el pago
-                de cualquier premio.
-              </p>
-              <p className="text-slate-300 text-sm">
-                En caso de detectarse irregularidades, incluyendo pero no
-                limitándose a:
-              </p>
-              <ul className="list-disc pl-5 space-y-1.5 text-slate-300 text-sm">
-                <li>Utilización de cuentas duplicadas.</li>
-                <li>Inscripciones con datos falsos o incompletos.</li>
-                <li>Falta de acreditación o validación del pago.</li>
-                <li>Manipulación o intento de vulnerar el sistema.</li>
-                <li>Incumplimiento de cualquiera de las reglas establecidas.</li>
-              </ul>
-              <p className="text-slate-300 text-sm leading-relaxed pt-1">
-                La organización podrá suspender temporalmente la entrega del
-                premio hasta finalizar las verificaciones correspondientes o, de
-                comprobarse una infracción, anular la participación y dejar sin
-                efecto el derecho al cobro del premio. Asimismo, la organización
-                podrá solicitar los datos necesarios para efectuar la
-                transferencia y verificar la titularidad de la cuenta receptora
-                antes de realizar cualquier pago.
-              </p>
-            </div>
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    📈 Crecimiento del Pozo
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Una vez superados los{" "}
+                    <strong className="text-white">
+                      30 participantes confirmados
+                    </strong>
+                    , el pozo de premios podrá incrementarse de manera
+                    progresiva según la cantidad de inscriptos de cada fecha. La
+                    organización informará oportunamente cualquier incremento en
+                    los premios antes del inicio de la jornada correspondiente.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    🛡️ Reserva y Verificación de Pago
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    La organización se reserva el derecho de verificar la
+                    identidad del ganador, la validez de su inscripción y el
+                    cumplimiento de todas las condiciones de participación antes
+                    de efectuar el pago de cualquier premio.
+                  </p>
+                  <p className="text-slate-300 text-sm">
+                    En caso de detectarse irregularidades, incluyendo pero no
+                    limitándose a:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1.5 text-slate-300 text-sm">
+                    <li>Utilización de cuentas duplicadas.</li>
+                    <li>Inscripciones con datos falsos o incompletos.</li>
+                    <li>Falta de acreditación o validación del pago.</li>
+                    <li>Manipulación o intento de vulnerar el sistema.</li>
+                    <li>
+                      Incumplimiento de cualquiera de las reglas establecidas.
+                    </li>
+                  </ul>
+                  <p className="text-slate-300 text-sm leading-relaxed pt-1">
+                    La organización podrá suspender temporalmente la entrega del
+                    premio hasta finalizar las verificaciones correspondientes
+                    o, de comprobarse una infracción, anular la participación y
+                    dejar sin efecto el derecho al cobro del premio. Asimismo,
+                    la organización podrá solicitar los datos necesarios para
+                    efectuar la transferencia y verificar la titularidad de la
+                    cuenta receptora antes de realizar cualquier pago.
+                  </p>
+                </div>
+              </>
+            )}
           </section>
 
           {/* 4. Determinación de Ganadores */}
@@ -227,8 +284,9 @@ export default function Reglas() {
                 resultados acertados.
               </li>
               <li>
-                Si la igualdad continúa, el premio podrá dividirse en partes
-                iguales entre los participantes empatados.
+                {MODO_GRATUITO
+                  ? "Si la igualdad continúa, el primer puesto podrá compartirse entre los participantes empatados."
+                  : "Si la igualdad continúa, el premio podrá dividirse en partes iguales entre los participantes empatados."}
               </li>
             </ol>
             <p className="text-slate-400 text-xs">
@@ -291,12 +349,12 @@ export default function Reglas() {
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-1.5 text-xs sm:text-sm text-slate-300">
               <p className="font-bold text-emerald-400 mb-1">📌 Ejemplos:</p>
               <p>
-                • Si un partido termina <strong>1-1</strong> y posteriormente un
+                - Si un partido termina <strong>1-1</strong> y posteriormente un
                 equipo gana por penales, el resultado válido para el Prode será{" "}
                 <strong className="text-white">1-1</strong>.
               </p>
               <p>
-                • Si un partido finaliza <strong>2-2</strong> luego del tiempo
+                - Si un partido finaliza <strong>2-2</strong> luego del tiempo
                 suplementario y posteriormente se define por penales, el
                 resultado válido para el Prode será{" "}
                 <strong className="text-white">2-2</strong>.
@@ -365,20 +423,33 @@ export default function Reglas() {
             </ul>
           </section>
 
-          {/* 10. Fecha Límite de Pago */}
+          {/* 10. Cierre de Pronósticos / Fecha Límite de Pago */}
           <section className="space-y-2">
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              ⏰ 10. Fecha Límite de Pago
+              {MODO_GRATUITO
+                ? "⏰ 10. Cierre de Pronósticos"
+                : "⏰ 10. Fecha Límite de Pago"}
             </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              La acreditación del pago y el envío del comprobante deberán
-              realizarse como máximo{" "}
-              <strong className="text-amber-300">
-                30 minutos antes del inicio del primer partido de la fecha
-              </strong>
-              . Los pagos o comprobantes enviados fuera de dicho plazo podrán
-              ser rechazados para la jornada correspondiente.
-            </p>
+            {MODO_GRATUITO ? (
+              <p className="text-slate-300 text-sm leading-relaxed">
+                La carga y edición de pronósticos se bloquea automáticamente en
+                el servidor{" "}
+                <strong className="text-amber-300">
+                  al horario oficial de inicio de cada partido
+                </strong>
+                . Una vez iniciado el encuentro, no se admitirán modificaciones.
+              </p>
+            ) : (
+              <p className="text-slate-300 text-sm leading-relaxed">
+                La acreditación del pago y el envío del comprobante deberán
+                realizarse como máximo{" "}
+                <strong className="text-amber-300">
+                  30 minutos antes del inicio del primer partido de la fecha
+                </strong>
+                . Los pagos o comprobantes enviados fuera de dicho plazo podrán
+                ser rechazados para la jornada correspondiente.
+              </p>
+            )}
           </section>
 
           {/* 11. Deslinde de Responsabilidad */}
@@ -397,10 +468,11 @@ export default function Reglas() {
               <li>
                 Fallas técnicas de dispositivos, aplicaciones o navegadores.
               </li>
-              <li>Comprobantes enviados fuera de término.</li>
+              {!MODO_GRATUITO && <li>Comprobantes enviados fuera de término.</li>}
               <li>
-                Errores cometidos por los participantes al momento de
-                registrarse o realizar pagos.
+                {MODO_GRATUITO
+                  ? "Errores cometidos por los participantes al momento de registrarse o cargar sus jugadas."
+                  : "Errores cometidos por los participantes al momento de registrarse o realizar pagos."}
               </li>
               <li>
                 Suspensiones, reprogramaciones o cancelaciones de partidos
@@ -426,10 +498,16 @@ export default function Reglas() {
               ¡Jugar compulsivamente es perjudicial para la Salud!
             </p>
             <h3 className="text-lg font-bold text-white mb-4">
-              Dudas y envío de comprobantes:
+              {MODO_GRATUITO
+                ? "Dudas y consultas:"
+                : "Dudas y envío de comprobantes:"}
             </h3>
             <a
-              href="https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20o%20comprobante%20y%20te%20responderemos%20a%20la%20brevedad"
+              href={
+                MODO_GRATUITO
+                  ? "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20y%20te%20responderemos%20a%20la%20brevedad"
+                  : "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20o%20comprobante%20y%20te%20responderemos%20a%20la%20brevedad"
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold py-3 px-6 rounded-xl transition-colors shadow-lg w-full sm:w-auto"

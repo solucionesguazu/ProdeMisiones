@@ -54,6 +54,8 @@ type InscripcionUsuario = {
   pagado: boolean;
 };
 
+const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
+
 function parseGoles(valor: string): number | null {
   const limpio = valor.trim();
   if (!/^\d{1,2}$/.test(limpio)) return null;
@@ -250,7 +252,7 @@ export default function Dashboard() {
   };
 
   const solicitarPoroto = async () => {
-    if (!jornadaActivaId || !userId || solicitandoPoroto) return;
+    if (MODO_GRATUITO || !jornadaActivaId || !userId || solicitandoPoroto) return;
     setSolicitandoPoroto(true);
 
     const { error } = await supabase.from("inscripciones").insert([
@@ -348,7 +350,9 @@ export default function Dashboard() {
   const jornadaActualObj = jornadas.find((j) => j.id === jornadaActivaId);
   const inscripcionActual =
     jornadaActivaId !== null ? inscripciones[jornadaActivaId] : undefined;
-  const estaHabilitadoParaJugar = Boolean(inscripcionActual?.pagado);
+  const estaHabilitadoParaJugar = MODO_GRATUITO
+    ? true
+    : Boolean(inscripcionActual?.pagado);
 
   const partidosDeLaJornada = partidos.filter(
     (p) => p.jornada_id === jornadaActivaId
@@ -433,7 +437,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* SELECTOR DE FECHA / JORNADA Y ESTADO DE POROTO */}
+        {/* SELECTOR DE FECHA / JORNADA Y ESTADO DE PARTICIPACIÓN */}
         <div className="bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-700 shadow-lg mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3 w-full md:w-auto">
             <CalendarDays className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -451,57 +455,35 @@ export default function Dashboard() {
           </div>
 
           {jornadaActualObj && (
-            <div className="w-full md:w-auto flex flex-col items-stretch md:items-end gap-2">
-              {estaHabilitadoParaJugar ? (
+            <div className="w-full md:w-auto flex justify-end">
+              {MODO_GRATUITO ? (
+                <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                  <Ticket className="w-4 h-4" /> Participación gratuita habilitada en{" "}
+                  {jornadaActualObj.nombre}
+                </span>
+              ) : estaHabilitadoParaJugar ? (
                 <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
                   <Ticket className="w-4 h-4" /> Poroto acreditado en{" "}
                   {jornadaActualObj.nombre}
                 </span>
+              ) : inscripcionActual ? (
+                <span className="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-300 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                  <Clock className="w-4 h-4" /> Solicitud enviada — Esperando
+                  acreditación del admin
+                </span>
               ) : (
-                <>
-                  {inscripcionActual ? (
-                    <span className="inline-flex items-center justify-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-300 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
-                      <Clock className="w-4 h-4 shrink-0" /> Solicitud enviada —
-                      Esperando acreditación
-                    </span>
-                  ) : (
-                    <button
-                      onClick={solicitarPoroto}
-                      disabled={
-                        solicitandoPoroto ||
-                        jornadaActualObj.estado !== "abierta"
-                      }
-                      className="w-full md:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold px-5 py-2.5 rounded-lg text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                      <Ticket className="w-4 h-4" />
-                      {solicitandoPoroto
-                        ? "Solicitando..."
-                        : "Adquirir / Acreditar mi poroto ($3.000)"}
-                    </button>
-                  )}
-
-                  {/* Alias y aviso obligatorio de comprobante */}
-                  <div className="bg-slate-900/90 border border-amber-500/40 rounded-lg px-3.5 py-2 text-xs text-slate-200 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
-                    <span>
-                      💳 Alias:{" "}
-                      <strong className="text-emerald-400 font-mono select-all">
-                        prod-misiones
-                      </strong>
-                    </span>
-                    <span className="hidden sm:inline text-slate-600">|</span>
-                    <span className="text-amber-300 font-semibold">
-                      📲 Importante: enviar comprobante al{" "}
-                      <a
-                        href="https://wa.me/5493764803852?text=Hola!%20Env%C3%ADo%20mi%20comprobante%20de%20pago%20para%20acreditar%20mi%20poroto%20en%20Prode%20Misiones."
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline hover:text-amber-200 font-bold"
-                      >
-                        3764-803852
-                      </a>
-                    </span>
-                  </div>
-                </>
+                <button
+                  onClick={solicitarPoroto}
+                  disabled={
+                    solicitandoPoroto || jornadaActualObj.estado !== "abierta"
+                  }
+                  className="w-full md:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold px-5 py-2.5 rounded-lg text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Ticket className="w-4 h-4" />
+                  {solicitandoPoroto
+                    ? "Solicitando..."
+                    : "Acreditar mi poroto para jugar"}
+                </button>
               )}
             </div>
           )}
@@ -794,8 +776,9 @@ export default function Dashboard() {
                 discusiones entre amigos para demostrar quién sabe más.
               </p>
               <p>
-                🏆 Acreditá tu poroto en la fecha abierta, cargá tus
-                pronósticos antes del pitazo inicial y competí por la punta.
+                {MODO_GRATUITO
+                  ? "🏆 Elegí la fecha abierta, cargá tus pronósticos gratis antes del pitazo inicial y competí por la punta."
+                  : "🏆 Acreditá tu poroto en la fecha abierta, cargá tus pronósticos antes del pitazo inicial y competí por la punta."}
               </p>
             </div>
             <button
