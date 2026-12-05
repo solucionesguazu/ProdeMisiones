@@ -15,6 +15,7 @@ import {
   Clock,
 } from "lucide-react";
 import Image from "next/image";
+import EquipoBadge from "../../components/EquipoBadge";
 
 type Jornada = {
   id: number;
@@ -134,7 +135,6 @@ export default function Dashboard() {
           "Jugador";
         setUserName(nombre);
 
-        // Sincronizar hora oficial del servidor midiendo latencia
         const t0 = Date.now();
         const { data: horaSrv } = await supabase.rpc("obtener_hora_servidor");
         const t1 = Date.now();
@@ -147,13 +147,11 @@ export default function Dashboard() {
           setAhora(new Date());
         }
 
-        // Verificar si es admin para mostrar acceso directo
         const { data: adminCheck } = await supabase.rpc("es_admin");
         if (activo && adminCheck === true) {
           setEsAdmin(true);
         }
 
-        // Cargar jornadas, partidos, inscripciones propias y pronósticos propios
         const [resJornadas, resPartidos, resInscripciones, resPronosticos] =
           await Promise.all([
             supabase
@@ -233,7 +231,6 @@ export default function Dashboard() {
     };
   }, [router, cargarRankings]);
 
-  // Reloj sincronizado en tiempo real
   useEffect(() => {
     const interval = setInterval(() => {
       setAhora(new Date(Date.now() + offsetServidorMs));
@@ -523,40 +520,50 @@ export default function Dashboard() {
                           {formatFecha(partido.fecha_hora)}
                         </span>
 
-                        <div className="flex items-center justify-center gap-2 sm:gap-3 w-full mb-4">
-                          <span className="font-bold text-xs sm:text-sm text-right w-24 sm:w-28 truncate">
-                            {partido.equipo_local}
-                          </span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={2}
-                            className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
-                            value={predicciones[partido.id]?.local ?? ""}
-                            onChange={(e) =>
-                              handleInputChange(partido.id, "local", e.target.value)
-                            }
-                            disabled={bloqueado}
-                          />
-                          <span className="text-slate-600 font-bold">-</span>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={2}
-                            className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
-                            value={predicciones[partido.id]?.visitante ?? ""}
-                            onChange={(e) =>
-                              handleInputChange(
-                                partido.id,
-                                "visitante",
-                                e.target.value
-                              )
-                            }
-                            disabled={bloqueado}
-                          />
-                          <span className="font-bold text-xs sm:text-sm text-left w-24 sm:w-28 truncate">
-                            {partido.equipo_visitante}
-                          </span>
+                        <div className="flex items-center justify-between gap-2 sm:gap-3 w-full mb-4">
+                          <div className="flex-1 min-w-0">
+                            <EquipoBadge
+                              nombre={partido.equipo_local}
+                              lado="local"
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                              value={predicciones[partido.id]?.local ?? ""}
+                              onChange={(e) =>
+                                handleInputChange(partido.id, "local", e.target.value)
+                              }
+                              disabled={bloqueado}
+                            />
+                            <span className="text-slate-600 font-bold">-</span>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={2}
+                              className="w-11 h-11 sm:w-12 sm:h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                              value={predicciones[partido.id]?.visitante ?? ""}
+                              onChange={(e) =>
+                                handleInputChange(
+                                  partido.id,
+                                  "visitante",
+                                  e.target.value
+                                )
+                              }
+                              disabled={bloqueado}
+                            />
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <EquipoBadge
+                              nombre={partido.equipo_visitante}
+                              lado="visitante"
+                            />
+                          </div>
                         </div>
 
                         {estaHabilitadoParaJugar &&
@@ -623,32 +630,44 @@ export default function Dashboard() {
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-center gap-2 w-full mb-3">
-                          <span className="font-bold text-xs sm:text-sm text-right w-24 truncate">
-                            {partido.equipo_local}
-                          </span>
-                          <div
-                            className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
-                              resultadoOficial
-                                ? "bg-emerald-950 border-emerald-700 text-emerald-400"
-                                : "bg-slate-800 border-slate-700 text-slate-500"
-                            }`}
-                          >
-                            {resultadoOficial ? partido.goles_local : "-"}
+                        <div className="flex items-center justify-between gap-2 w-full mb-3">
+                          <div className="flex-1 min-w-0">
+                            <EquipoBadge
+                              nombre={partido.equipo_local}
+                              lado="local"
+                              soloSigla
+                            />
                           </div>
-                          <span className="text-slate-600 font-bold">-</span>
-                          <div
-                            className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
-                              resultadoOficial
-                                ? "bg-emerald-950 border-emerald-700 text-emerald-400"
-                                : "bg-slate-800 border-slate-700 text-slate-500"
-                            }`}
-                          >
-                            {resultadoOficial ? partido.goles_visitante : "-"}
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <div
+                              className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
+                                resultadoOficial
+                                  ? "bg-emerald-950 border-emerald-700 text-emerald-400"
+                                  : "bg-slate-800 border-slate-700 text-slate-500"
+                              }`}
+                            >
+                              {resultadoOficial ? partido.goles_local : "-"}
+                            </div>
+                            <span className="text-slate-600 font-bold">-</span>
+                            <div
+                              className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
+                                resultadoOficial
+                                  ? "bg-emerald-950 border-emerald-700 text-emerald-400"
+                                  : "bg-slate-800 border-slate-700 text-slate-500"
+                              }`}
+                            >
+                              {resultadoOficial ? partido.goles_visitante : "-"}
+                            </div>
                           </div>
-                          <span className="font-bold text-xs sm:text-sm text-left w-24 truncate">
-                            {partido.equipo_visitante}
-                          </span>
+
+                          <div className="flex-1 min-w-0">
+                            <EquipoBadge
+                              nombre={partido.equipo_visitante}
+                              lado="visitante"
+                              soloSigla
+                            />
+                          </div>
                         </div>
 
                         <div className="bg-slate-800 px-3 py-2 rounded-lg flex flex-col items-center gap-1 w-full justify-center border border-slate-700/50">

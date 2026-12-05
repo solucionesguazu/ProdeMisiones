@@ -15,6 +15,8 @@ import {
   History,
 } from "lucide-react";
 import Image from "next/image";
+import EquipoBadge from "../../components/EquipoBadge";
+import { LISTA_EQUIPOS_SUGERIDOS } from "../../lib/equipos";
 
 type Jornada = {
   id: number;
@@ -257,7 +259,6 @@ export default function AdminPanel() {
       return;
     }
 
-    // Hora explícita de Argentina (-03:00) para evitar ambigüedad entre navegadores
     const fechaArgentina = new Date(`${nuevaFecha}:00-03:00`);
     if (Number.isNaN(fechaArgentina.getTime())) {
       alert("La fecha y hora ingresadas no son válidas.");
@@ -526,6 +527,12 @@ export default function AdminPanel() {
               <PlusCircle className="w-5 h-5" /> Crear Nuevo Partido
             </h2>
             <form onSubmit={cargarNuevoPartido} className="space-y-4">
+              <datalist id="equipos-catalogo">
+                {LISTA_EQUIPOS_SUGERIDOS.map((eq) => (
+                  <option key={eq} value={eq} />
+                ))}
+              </datalist>
+
               <div>
                 <label className="block text-sm font-bold text-slate-400 mb-1">
                   Jornada
@@ -550,6 +557,7 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="text"
+                  list="equipos-catalogo"
                   required
                   maxLength={40}
                   placeholder="Ej: Boca Juniors"
@@ -564,6 +572,7 @@ export default function AdminPanel() {
                 </label>
                 <input
                   type="text"
+                  list="equipos-catalogo"
                   required
                   maxLength={40}
                   placeholder="Ej: River Plate"
@@ -574,6 +583,27 @@ export default function AdminPanel() {
                   }
                 />
               </div>
+
+              {(nuevoLocal.trim() || nuevoVisitante.trim()) && (
+                <div className="bg-slate-900/90 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <EquipoBadge
+                      nombre={nuevoLocal.trim() || "LOCAL"}
+                      lado="local"
+                    />
+                  </div>
+                  <span className="text-xs font-extrabold text-slate-500 px-2">
+                    VS
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <EquipoBadge
+                      nombre={nuevoVisitante.trim() || "VISITANTE"}
+                      lado="visitante"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-bold text-slate-400 mb-1">
                   Fecha y Hora de Inicio (Hora Argentina)
@@ -624,7 +654,7 @@ export default function AdminPanel() {
                       <span className="text-xs text-indigo-400 font-bold uppercase block mb-1">
                         {partido.jornadas?.nombre || "Sin Jornada"}
                       </span>
-                      <span className="text-xs text-amber-500 font-bold uppercase tracking-wider block mb-1">
+                      <span className="text-xs text-amber-500 font-bold uppercase tracking-wider block mb-2">
                         {new Date(partido.fecha_hora).toLocaleDateString(
                           "es-AR",
                           {
@@ -636,9 +666,23 @@ export default function AdminPanel() {
                           }
                         )}
                       </span>
-                      <span className="font-bold text-lg">
-                        {partido.equipo_local} vs {partido.equipo_visitante}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <EquipoBadge
+                            nombre={partido.equipo_local}
+                            lado="local"
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-slate-500 px-1">
+                          vs
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <EquipoBadge
+                            nombre={partido.equipo_visitante}
+                            lado="visitante"
+                          />
+                        </div>
+                      </div>
                     </div>
                     <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-4">
                       <div className="flex items-center gap-3">
@@ -712,10 +756,13 @@ export default function AdminPanel() {
                     </span>
                   </div>
                   <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-4">
-                    <span className="font-bold text-md sm:w-36 sm:text-right">
-                      {partido.equipo_local}
-                    </span>
-                    <div className="flex items-center gap-3">
+                    <div className="flex-1 min-w-0">
+                      <EquipoBadge
+                        nombre={partido.equipo_local}
+                        lado="local"
+                      />
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
                       <input
                         type="text"
                         inputMode="numeric"
@@ -742,13 +789,16 @@ export default function AdminPanel() {
                         }
                       />
                     </div>
-                    <span className="font-bold text-md sm:w-36 sm:text-left">
-                      {partido.equipo_visitante}
-                    </span>
+                    <div className="flex-1 min-w-0">
+                      <EquipoBadge
+                        nombre={partido.equipo_visitante}
+                        lado="visitante"
+                      />
+                    </div>
                     <button
                       onClick={() => guardarYCalcular(partido.id, true)}
                       disabled={cargandoPartidoId === partido.id}
-                      className="w-full sm:w-auto bg-slate-700 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
+                      className="w-full sm:w-auto bg-slate-700 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm shrink-0"
                     >
                       {cargandoPartidoId === partido.id
                         ? "Corrigiendo..."
