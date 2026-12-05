@@ -1,0 +1,3556 @@
+=== ARCHIVO: package.json ===
+{
+  "name": "prodemisiones",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
+    "lucide-react": "^1.66.0",
+    "next": "16.4.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "babel-plugin-react-compiler": "1.0.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.3",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
+
+
+========================================
+ARCHIVO: src/app/actualizar-password/page.tsx
+========================================
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, KeyRound } from "lucide-react";
+
+export default function ActualizarPassword() {
+  const [nuevaPassword, setNuevaPassword] = useState("");
+  const [confirmarPassword, setConfirmarPassword] = useState("");
+  const [sesionLista, setSesionLista] = useState(false);
+  const [verificando, setVerificando] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [exito, setExito] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    const verificarSesion = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (session) {
+        setSesionLista(true);
+      }
+      setVerificando(false);
+    };
+
+    verificarSesion();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
+        setSesionLista(true);
+        setVerificando(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleActualizar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (nuevaPassword.length < 6) {
+      setError("La nueva contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+
+    if (nuevaPassword !== confirmarPassword) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+
+    setLoading(true);
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: nuevaPassword,
+    });
+
+    if (updateError) {
+      setError("No se pudo actualizar la contraseña. Solicitá un enlace nuevo.");
+      setLoading(false);
+      return;
+    }
+
+    setExito(true);
+    setLoading(false);
+    setTimeout(() => {
+      router.push("/dashboard");
+    }, 2000);
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <Link
+          href="/login"
+          className="inline-flex items-center text-slate-400 hover:text-white mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Volver al Login
+        </Link>
+
+        <div className="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700">
+          <div className="flex justify-center mb-4">
+            <div className="bg-emerald-500/15 p-3 rounded-full border border-emerald-500/30">
+              <KeyRound className="w-6 h-6 text-emerald-400" />
+            </div>
+          </div>
+
+          <h2 className="text-2xl font-bold text-white mb-2 text-center">
+            Nueva Contraseña
+          </h2>
+          <p className="text-slate-400 text-sm text-center mb-6">
+            Ingresá tu nueva clave para volver a entrar a Prode Misiones.
+          </p>
+
+          {verificando ? (
+            <p className="text-center text-slate-400 text-sm animate-pulse">
+              Verificando enlace de recuperación...
+            </p>
+          ) : !sesionLista ? (
+            <div className="bg-amber-500/10 border border-amber-500/40 text-amber-300 p-4 rounded-xl text-sm text-center space-y-3">
+              <p>
+                El enlace de recuperación expiró o no es válido. Solicitá uno
+                nuevo desde la pantalla de recuperación.
+              </p>
+              <Link
+                href="/recuperar"
+                className="inline-block bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-4 py-2 rounded-lg text-xs transition-colors"
+              >
+                Solicitar nuevo enlace
+              </Link>
+            </div>
+          ) : exito ? (
+            <div className="bg-emerald-500/10 border border-emerald-500 text-emerald-400 p-4 rounded-xl text-center text-sm font-semibold">
+              ¡Contraseña actualizada con éxito! Redirigiendo al tablero...
+            </div>
+          ) : (
+            <form onSubmit={handleActualizar} className="space-y-4">
+              {error && (
+                <div className="bg-red-500/10 border border-red-500 text-red-400 p-3 rounded-lg text-sm">
+                  {error}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Nueva contraseña
+                </label>
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={nuevaPassword}
+                  onChange={(e) => setNuevaPassword(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500"
+                  placeholder="Mínimo 6 caracteres"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Confirmar nueva contraseña
+                </label>
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={confirmarPassword}
+                  onChange={(e) => setConfirmarPassword(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500"
+                  placeholder="Repetí tu nueva contraseña"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors mt-4 disabled:opacity-50"
+              >
+                {loading ? "Guardando..." : "Guardar nueva contraseña"}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/admin/page.tsx
+========================================
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Calculator,
+  PlusCircle,
+  Users,
+  Trash2,
+  CalendarRange,
+  CheckCircle2,
+  History,
+} from "lucide-react";
+import Image from "next/image";
+
+type Jornada = {
+  id: number;
+  nombre: string;
+  activa: boolean;
+  estado: string;
+};
+
+type Partido = {
+  id: number;
+  equipo_local: string;
+  equipo_visitante: string;
+  fecha_hora: string;
+  jornada_id: number;
+  jornadas?: { nombre: string } | null;
+  goles_local?: number | null;
+  goles_visitante?: number | null;
+};
+
+type JugadorRanking = {
+  usuario_id: string;
+  usuario_nombre: string;
+  puntos: number;
+  exactos: number;
+  aciertos: number;
+  jugados: number;
+};
+
+type Inscripcion = {
+  id: number;
+  usuario_id: string;
+  jornada_id: number;
+  pagado: boolean;
+  jornadas?: { nombre: string } | null;
+};
+
+function parseGoles(valor: string): number | null {
+  const limpio = valor.trim();
+  if (!/^\d{1,2}$/.test(limpio)) return null;
+  const goles = Number(limpio);
+  return Number.isInteger(goles) && goles >= 0 && goles <= 30 ? goles : null;
+}
+
+export default function AdminPanel() {
+  const [jornadas, setJornadas] = useState<Jornada[]>([]);
+  const [nuevaJornada, setNuevaJornada] = useState("");
+  const [guardandoJornada, setGuardandoJornada] = useState(false);
+
+  const [partidosPendientes, setPartidosPendientes] = useState<Partido[]>([]);
+  const [partidosFinalizados, setPartidosFinalizados] = useState<Partido[]>([]);
+  const [resultados, setResultados] = useState<
+    Record<number, { local: string; visitante: string }>
+  >({});
+  const [cargandoPartidoId, setCargandoPartidoId] = useState<number | null>(null);
+
+  const [nuevoLocal, setNuevoLocal] = useState("");
+  const [nuevoVisitante, setNuevoVisitante] = useState("");
+  const [nuevaFecha, setNuevaFecha] = useState("");
+  const [jornadaSeleccionada, setJornadaSeleccionada] = useState("");
+  const [guardandoPartido, setGuardandoPartido] = useState(false);
+
+  const [jugadores, setJugadores] = useState<JugadorRanking[]>([]);
+  const [inscripciones, setInscripciones] = useState<Inscripcion[]>([]);
+
+  const router = useRouter();
+
+  const cargarDatosAdmin = useCallback(async () => {
+    const ahora = new Date().toISOString();
+
+    const [
+      resJornadas,
+      resPendientes,
+      resFinalizados,
+      resRanking,
+      resInscripciones,
+    ] = await Promise.all([
+      supabase
+        .from("jornadas")
+        .select("id, nombre, activa, estado")
+        .order("id", { ascending: false }),
+      supabase
+        .from("partidos")
+        .select(
+          "id, equipo_local, equipo_visitante, fecha_hora, jornada_id, jornadas(nombre)"
+        )
+        .lt("fecha_hora", ahora)
+        .is("goles_local", null)
+        .order("fecha_hora", { ascending: true }),
+      supabase
+        .from("partidos")
+        .select(
+          "id, equipo_local, equipo_visitante, fecha_hora, jornada_id, goles_local, goles_visitante, jornadas(nombre)"
+        )
+        .lt("fecha_hora", ahora)
+        .not("goles_local", "is", null)
+        .order("fecha_hora", { ascending: false })
+        .limit(10),
+      supabase.rpc("obtener_ranking", { p_jornada_id: null }),
+      supabase
+        .from("inscripciones")
+        .select("id, usuario_id, jornada_id, pagado, jornadas(nombre)")
+        .order("id", { ascending: false }),
+    ]);
+
+    if (resJornadas.data) setJornadas(resJornadas.data as Jornada[]);
+    if (resPendientes.data)
+      setPartidosPendientes(resPendientes.data as unknown as Partido[]);
+
+    if (resFinalizados.data) {
+      const cerrados = resFinalizados.data as unknown as Partido[];
+      setPartidosFinalizados(cerrados);
+      const resultadosViejos: Record<number, { local: string; visitante: string }> =
+        {};
+      cerrados.forEach((p) => {
+        resultadosViejos[p.id] = {
+          local: String(p.goles_local ?? ""),
+          visitante: String(p.goles_visitante ?? ""),
+        };
+      });
+      setResultados((prev) => ({ ...prev, ...resultadosViejos }));
+    }
+
+    if (resRanking.data) {
+      setJugadores(resRanking.data as JugadorRanking[]);
+    }
+
+    if (resInscripciones.data) {
+      setInscripciones(resInscripciones.data as unknown as Inscripcion[]);
+    }
+  }, []);
+
+  useEffect(() => {
+    let activo = true;
+
+    const verificarAdminYCargar = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/dashboard");
+        return;
+      }
+
+      const { data: esAdminData, error } = await supabase.rpc("es_admin");
+      if (error || esAdminData !== true) {
+        alert("Acceso denegado.");
+        router.push("/dashboard");
+        return;
+      }
+
+      if (activo) {
+        await cargarDatosAdmin();
+      }
+    };
+
+    verificarAdminYCargar();
+
+    return () => {
+      activo = false;
+    };
+  }, [router, cargarDatosAdmin]);
+
+  const crearNuevaJornada = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nombreLimpio = nuevaJornada.trim();
+    if (!nombreLimpio || guardandoJornada) return;
+
+    setGuardandoJornada(true);
+    const { error } = await supabase
+      .from("jornadas")
+      .insert([{ nombre: nombreLimpio, estado: "abierta", activa: true }]);
+
+    if (error) {
+      alert("No se pudo crear la jornada.");
+    } else {
+      alert("¡Jornada creada con éxito!");
+      setNuevaJornada("");
+      await cargarDatosAdmin();
+    }
+    setGuardandoJornada(false);
+  };
+
+  const toggleEstadoJornada = async (jornada: Jornada) => {
+    const nuevoEstado = jornada.estado === "abierta" ? "cerrada" : "abierta";
+    const { error } = await supabase
+      .from("jornadas")
+      .update({ estado: nuevoEstado })
+      .eq("id", jornada.id);
+
+    if (error) {
+      alert("No se pudo cambiar el estado de la jornada.");
+    } else {
+      await cargarDatosAdmin();
+    }
+  };
+
+  const togglePago = async (idInscripcion: number, estadoActual: boolean) => {
+    const { error } = await supabase
+      .from("inscripciones")
+      .update({
+        pagado: !estadoActual,
+        fecha_pago: !estadoActual ? new Date().toISOString() : null,
+      })
+      .eq("id", idInscripcion);
+
+    if (error) {
+      alert("No se pudo actualizar el estado del poroto.");
+    } else {
+      await cargarDatosAdmin();
+    }
+  };
+
+  const handleInputChange = (
+    partidoId: number,
+    equipo: "local" | "visitante",
+    valor: string
+  ) => {
+    if (valor !== "" && !/^\d{0,2}$/.test(valor)) return;
+    setResultados((prev) => ({
+      ...prev,
+      [partidoId]: {
+        local: prev[partidoId]?.local ?? "",
+        visitante: prev[partidoId]?.visitante ?? "",
+        [equipo]: valor,
+      },
+    }));
+  };
+
+  const cargarNuevoPartido = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !nuevoLocal.trim() ||
+      !nuevoVisitante.trim() ||
+      !nuevaFecha ||
+      !jornadaSeleccionada ||
+      guardandoPartido
+    ) {
+      alert("Completá todos los campos y seleccioná una jornada.");
+      return;
+    }
+
+    // Hora explícita de Argentina (-03:00) para evitar ambigüedad entre navegadores
+    const fechaArgentina = new Date(`${nuevaFecha}:00-03:00`);
+    if (Number.isNaN(fechaArgentina.getTime())) {
+      alert("La fecha y hora ingresadas no son válidas.");
+      return;
+    }
+
+    setGuardandoPartido(true);
+
+    const { error } = await supabase.from("partidos").insert([
+      {
+        equipo_local: nuevoLocal.trim().toUpperCase(),
+        equipo_visitante: nuevoVisitante.trim().toUpperCase(),
+        fecha_hora: fechaArgentina.toISOString(),
+        jornada_id: Number(jornadaSeleccionada),
+      },
+    ]);
+
+    if (error) {
+      alert("No se pudo publicar el partido.");
+    } else {
+      alert("¡Partido publicado con éxito!");
+      setNuevoLocal("");
+      setNuevoVisitante("");
+      setNuevaFecha("");
+      await cargarDatosAdmin();
+    }
+    setGuardandoPartido(false);
+  };
+
+  const guardarYCalcular = async (
+    partidoId: number,
+    esCorreccion: boolean = false
+  ) => {
+    if (cargandoPartidoId === partidoId) return;
+
+    const res = resultados[partidoId];
+    const golesLocal = parseGoles(res?.local ?? "");
+    const golesVisitante = parseGoles(res?.visitante ?? "");
+
+    if (golesLocal === null || golesVisitante === null) {
+      alert("Completá ambos goles con números enteros entre 0 y 30.");
+      return;
+    }
+
+    if (esCorreccion) {
+      const ok = window.confirm(
+        `¿Confirmás corregir el resultado oficial a ${golesLocal} - ${golesVisitante}? Se recalcularán todos los puntos y quedará registrado en auditoría.`
+      );
+      if (!ok) return;
+    }
+
+    setCargandoPartidoId(partidoId);
+
+    const { error } = await supabase.rpc("cargar_resultado", {
+      p_partido_id: partidoId,
+      p_goles_local: golesLocal,
+      p_goles_visitante: golesVisitante,
+    });
+
+    if (error) {
+      alert(error.message || "Error al calcular puntos en el servidor.");
+    } else {
+      alert(
+        esCorreccion
+          ? "¡Corrección aplicada! Puntos recalculados y auditados."
+          : "¡Resultados guardados y puntos repartidos exitosamente!"
+      );
+      await cargarDatosAdmin();
+    }
+    setCargandoPartidoId(null);
+  };
+
+  const eliminarJugador = async (idJugador: string, alias: string) => {
+    const confirmacion = window.confirm(
+      `¿Seguro que querés borrar todos los pronósticos de ${alias} en el torneo?`
+    );
+    if (!confirmacion) return;
+
+    const { error } = await supabase
+      .from("pronosticos")
+      .delete()
+      .eq("usuario_id", idJugador);
+
+    if (error) {
+      alert("No se pudieron eliminar los pronósticos.");
+    } else {
+      alert(`Pronósticos de ${alias} eliminados.`);
+      await cargarDatosAdmin();
+    }
+  };
+
+  const mapaNombres = new Map<string, string>();
+  jugadores.forEach((j) => mapaNombres.set(j.usuario_id, j.usuario_nombre));
+
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6">
+      <div className="max-w-5xl mx-auto pb-12">
+        <header className="flex flex-col sm:flex-row justify-between items-center mb-8 bg-slate-800 p-6 rounded-2xl border border-amber-500/50 shadow-xl gap-4">
+          <div className="flex items-center gap-4">
+            <Image
+              src="/logo.jpg"
+              alt="Logo"
+              width={50}
+              height={50}
+              className="rounded-lg object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-extrabold text-amber-500">
+                PANEL DE ADMINISTRADOR
+              </h1>
+              <p className="text-slate-400 text-sm">
+                Centro de Control Prode Misiones
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard"
+            className="flex items-center text-slate-300 hover:text-white transition-colors bg-slate-700 px-4 py-2 rounded-lg text-sm font-bold border border-slate-600"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" /> Volver al Juego
+          </Link>
+        </header>
+
+        {/* GESTIÓN DE JORNADAS */}
+        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg mb-6">
+          <h2 className="text-xl font-bold mb-6 text-indigo-400 flex items-center gap-2">
+            <CalendarRange className="w-5 h-5" /> Gestión de Jornadas
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form
+              onSubmit={crearNuevaJornada}
+              className="bg-slate-900 p-4 rounded-xl border border-slate-700"
+            >
+              <label className="block text-sm font-bold text-slate-400 mb-2">
+                Crear Nueva Jornada
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  maxLength={40}
+                  placeholder="Ej: Fecha 1"
+                  className="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-4 py-2 text-white focus:border-indigo-500 focus:outline-none"
+                  value={nuevaJornada}
+                  onChange={(e) => setNuevaJornada(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  disabled={guardandoJornada}
+                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {guardandoJornada ? "..." : "Crear"}
+                </button>
+              </div>
+            </form>
+
+            <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 max-h-40 overflow-y-auto">
+              <label className="block text-sm font-bold text-slate-400 mb-2">
+                Jornadas Existentes
+              </label>
+              {jornadas.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  No hay jornadas creadas.
+                </p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {jornadas.map((j) => (
+                    <li
+                      key={j.id}
+                      className="text-sm text-white flex justify-between items-center bg-slate-800 p-2 rounded"
+                    >
+                      <span>{j.nombre}</span>
+                      <button
+                        onClick={() => toggleEstadoJornada(j)}
+                        className={`text-xs px-2.5 py-1 rounded font-bold transition-colors ${
+                          j.estado === "abierta"
+                            ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30"
+                            : "bg-slate-700 text-slate-300 hover:bg-slate-600"
+                        }`}
+                      >
+                        {j.estado === "abierta" ? "Abierta" : "Cerrada"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ACREDITACIÓN DE POROTOS */}
+        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg mb-6">
+          <h2 className="text-xl font-bold mb-6 text-emerald-400 flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5" /> Acreditación de Porotos (Pagos)
+          </h2>
+          {inscripciones.length === 0 ? (
+            <div className="text-center py-6 bg-slate-900 rounded-xl border border-slate-700">
+              <p className="text-slate-500 text-sm">
+                No hay solicitudes de participación registradas aún.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-800 text-slate-400 border-b border-slate-700">
+                  <tr>
+                    <th className="p-4">Jugador</th>
+                    <th className="p-4">Jornada</th>
+                    <th className="p-4">Estado</th>
+                    <th className="p-4">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inscripciones.map((ins, idx) => {
+                    const nombreMostrar =
+                      mapaNombres.get(ins.usuario_id) ||
+                      `Participante #${inscripciones.length - idx}`;
+
+                    return (
+                      <tr
+                        key={ins.id}
+                        className="border-b border-slate-800 hover:bg-slate-800/50 transition-colors"
+                      >
+                        <td className="p-4 font-bold text-white">
+                          {nombreMostrar}
+                        </td>
+                        <td className="p-4 text-indigo-400 font-semibold">
+                          {ins.jornadas?.nombre || "Sin jornada"}
+                        </td>
+                        <td className="p-4">
+                          {ins.pagado ? (
+                            <span className="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold">
+                              PAGADO
+                            </span>
+                          ) : (
+                            <span className="bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-xs font-bold">
+                              PENDIENTE
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4">
+                          <button
+                            onClick={() => togglePago(ins.id, ins.pagado)}
+                            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors ${
+                              ins.pagado
+                                ? "bg-slate-700 hover:bg-slate-600 text-white"
+                                : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/20"
+                            }`}
+                          >
+                            {ins.pagado ? "Revocar" : "Acreditar Poroto"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* CREAR PARTIDO + REPARTIR PUNTOS */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg h-fit">
+            <h2 className="text-xl font-bold mb-6 text-emerald-400 flex items-center gap-2">
+              <PlusCircle className="w-5 h-5" /> Crear Nuevo Partido
+            </h2>
+            <form onSubmit={cargarNuevoPartido} className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-400 mb-1">
+                  Jornada
+                </label>
+                <select
+                  required
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-emerald-500 focus:outline-none"
+                  value={jornadaSeleccionada}
+                  onChange={(e) => setJornadaSeleccionada(e.target.value)}
+                >
+                  <option value="">Seleccioná una jornada...</option>
+                  {jornadas.map((j) => (
+                    <option key={j.id} value={j.id}>
+                      {j.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-400 mb-1">
+                  Equipo Local
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={40}
+                  placeholder="Ej: Boca Juniors"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-emerald-500 focus:outline-none"
+                  value={nuevoLocal}
+                  onChange={(e) => setNuevoLocal(e.target.value.toUpperCase())}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-400 mb-1">
+                  Equipo Visitante
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={40}
+                  placeholder="Ej: River Plate"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-emerald-500 focus:outline-none"
+                  value={nuevoVisitante}
+                  onChange={(e) =>
+                    setNuevoVisitante(e.target.value.toUpperCase())
+                  }
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-slate-400 mb-1">
+                  Fecha y Hora de Inicio (Hora Argentina)
+                </label>
+                <input
+                  type="datetime-local"
+                  required
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:border-emerald-500 focus:outline-none [color-scheme:dark]"
+                  value={nuevaFecha}
+                  onChange={(e) => setNuevaFecha(e.target.value)}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={guardandoPartido || jornadas.length === 0}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-4 rounded-lg transition-colors mt-2 disabled:opacity-50"
+              >
+                {jornadas.length === 0
+                  ? "Primero creá una jornada"
+                  : guardandoPartido
+                  ? "Publicando partido..."
+                  : "Publicar Partido"}
+              </button>
+            </form>
+          </div>
+
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg h-fit">
+            <h2 className="text-xl font-bold mb-6 text-amber-500 flex items-center gap-2">
+              <Calculator className="w-5 h-5" /> Repartir Puntos (Nuevos)
+            </h2>
+            {partidosPendientes.length === 0 ? (
+              <div className="text-center py-10 bg-slate-900 rounded-xl border border-slate-700">
+                <p className="text-emerald-400 font-bold text-lg mb-2">
+                  ¡Todo al día!
+                </p>
+                <p className="text-slate-500 text-sm">
+                  No hay partidos terminados pendientes de resultados.
+                </p>
+              </div>
+            ) : (
+              <ul className="space-y-4">
+                {partidosPendientes.map((partido) => (
+                  <li
+                    key={partido.id}
+                    className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center gap-4"
+                  >
+                    <div className="text-center w-full border-b border-slate-800 pb-3">
+                      <span className="text-xs text-indigo-400 font-bold uppercase block mb-1">
+                        {partido.jornadas?.nombre || "Sin Jornada"}
+                      </span>
+                      <span className="text-xs text-amber-500 font-bold uppercase tracking-wider block mb-1">
+                        {new Date(partido.fecha_hora).toLocaleDateString(
+                          "es-AR",
+                          {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          }
+                        )}
+                      </span>
+                      <span className="font-bold text-lg">
+                        {partido.equipo_local} vs {partido.equipo_visitante}
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-4">
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          placeholder="L"
+                          className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-amber-500 focus:outline-none"
+                          value={resultados[partido.id]?.local ?? ""}
+                          onChange={(e) =>
+                            handleInputChange(partido.id, "local", e.target.value)
+                          }
+                        />
+                        <span className="text-slate-500 font-bold">-</span>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
+                          placeholder="V"
+                          className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-amber-500 focus:outline-none"
+                          value={resultados[partido.id]?.visitante ?? ""}
+                          onChange={(e) =>
+                            handleInputChange(
+                              partido.id,
+                              "visitante",
+                              e.target.value
+                            )
+                          }
+                        />
+                      </div>
+                      <button
+                        onClick={() => guardarYCalcular(partido.id, false)}
+                        disabled={cargandoPartidoId === partido.id}
+                        className="w-full sm:w-auto bg-amber-600 hover:bg-amber-500 text-slate-900 font-bold px-4 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
+                      >
+                        {cargandoPartidoId === partido.id
+                          ? "Calculando..."
+                          : "Guardar & Calcular"}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* CORRECCIÓN DE RESULTADOS PREVIOS */}
+        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg mb-6">
+          <h2 className="text-xl font-bold mb-6 text-red-400 flex items-center gap-2">
+            <History className="w-5 h-5" /> Corregir Resultados Previos
+          </h2>
+          {partidosFinalizados.length === 0 ? (
+            <p className="text-slate-500 text-sm text-center py-4 bg-slate-900 rounded-lg border border-slate-700">
+              No hay partidos cerrados para corregir.
+            </p>
+          ) : (
+            <ul className="space-y-4">
+              {partidosFinalizados.map((partido) => (
+                <li
+                  key={partido.id}
+                  className="bg-slate-900 p-4 rounded-xl border border-slate-700/50 flex flex-col items-center gap-4"
+                >
+                  <div className="flex w-full justify-between items-center text-sm border-b border-slate-800 pb-2">
+                    <span className="text-indigo-400 font-bold">
+                      {partido.jornadas?.nombre}
+                    </span>
+                    <span className="text-slate-500">
+                      {new Date(partido.fecha_hora).toLocaleDateString("es-AR")}
+                    </span>
+                  </div>
+                  <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-4">
+                    <span className="font-bold text-md sm:w-36 sm:text-right">
+                      {partido.equipo_local}
+                    </span>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        className="w-12 h-12 bg-slate-800 border-2 border-red-900/50 rounded-lg text-center font-bold text-lg focus:border-red-500 focus:outline-none"
+                        value={resultados[partido.id]?.local ?? ""}
+                        onChange={(e) =>
+                          handleInputChange(partido.id, "local", e.target.value)
+                        }
+                      />
+                      <span className="text-slate-500 font-bold">-</span>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        className="w-12 h-12 bg-slate-800 border-2 border-red-900/50 rounded-lg text-center font-bold text-lg focus:border-red-500 focus:outline-none"
+                        value={resultados[partido.id]?.visitante ?? ""}
+                        onChange={(e) =>
+                          handleInputChange(
+                            partido.id,
+                            "visitante",
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                    <span className="font-bold text-md sm:w-36 sm:text-left">
+                      {partido.equipo_visitante}
+                    </span>
+                    <button
+                      onClick={() => guardarYCalcular(partido.id, true)}
+                      disabled={cargandoPartidoId === partido.id}
+                      className="w-full sm:w-auto bg-slate-700 hover:bg-red-500 text-white font-bold px-4 py-3 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
+                    >
+                      {cargandoPartidoId === partido.id
+                        ? "Corrigiendo..."
+                        : "Corregir Puntos"}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* GESTIÓN DE JUGADORES */}
+        <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+          <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-4 border-b border-slate-700 pb-4">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-emerald-400" /> Gestión de
+              Jugadores
+            </h2>
+            <div className="bg-slate-900 px-4 py-2 rounded-lg border border-slate-700 text-sm font-bold">
+              Total Activos:{" "}
+              <span className="text-emerald-400 ml-1">{jugadores.length}</span>
+            </div>
+          </div>
+
+          {jugadores.length === 0 ? (
+            <p className="text-slate-400 text-sm text-center py-4">
+              Aún no hay jugadores activos.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {jugadores.map((jugador) => (
+                <div
+                  key={jugador.usuario_id}
+                  className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col justify-between"
+                >
+                  <div className="mb-4">
+                    <p
+                      className="font-bold text-lg text-white truncate"
+                      title={jugador.usuario_nombre}
+                    >
+                      {jugador.usuario_nombre}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      {jugador.puntos} pts · {jugador.exactos} exactos
+                    </p>
+                    <div className="mt-2 bg-slate-800 inline-block px-2 py-1 rounded text-xs font-semibold text-emerald-400">
+                      {jugador.jugados} partidos jugados
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 mt-auto">
+                    <button
+                      onClick={() =>
+                        eliminarJugador(
+                          jugador.usuario_id,
+                          jugador.usuario_nombre
+                        )
+                      }
+                      className="flex-1 bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 border border-slate-700 hover:border-red-500/50 py-2 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" /> Borrar Pronósticos
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/configuracion/page.tsx
+========================================
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, User, Lock, Calendar, AlertTriangle } from "lucide-react";
+
+function calcularEdad(fechaNac: string): number | null {
+  if (!fechaNac) return null;
+  const hoy = new Date();
+  const nac = new Date(`${fechaNac}T00:00:00`);
+  if (Number.isNaN(nac.getTime())) return null;
+  let edad = hoy.getFullYear() - nac.getFullYear();
+  const m = hoy.getMonth() - nac.getMonth();
+  if (m < 0 || (m === 0 && hoy.getDate() < nac.getDate())) {
+    edad--;
+  }
+  return edad;
+}
+
+export default function Configuracion() {
+  const [userId, setUserId] = useState<string>("");
+  const [nombreActual, setNombreActual] = useState<string>("");
+  const [nuevoNombre, setNuevoNombre] = useState<string>("");
+  const [confirmarNombre, setConfirmarNombre] = useState<string>("");
+
+  const [nuevaPassword, setNuevaPassword] = useState<string>("");
+  const [confirmarPassword, setConfirmarPassword] = useState<string>("");
+
+  const [fechaNacimiento, setFechaNacimiento] = useState<string>("");
+  const [nuevaFechaNacimiento, setNuevaFechaNacimiento] = useState<string>("");
+
+  const [msgPerfil, setMsgPerfil] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
+  const [msgPass, setMsgPass] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
+  const [msgEdad, setMsgEdad] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
+
+  const [guardandoPerfil, setGuardandoPerfil] = useState(false);
+  const [guardandoPass, setGuardandoPass] = useState(false);
+  const [guardandoEdad, setGuardandoEdad] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
+
+  const router = useRouter();
+
+  useEffect(() => {
+    const cargarUsuario = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      setUserId(user.id);
+      const nombre =
+        (user.user_metadata?.nombre as string | undefined)?.trim() ||
+        user.email?.split("@")[0] ||
+        "Jugador";
+      setNombreActual(nombre);
+
+      const fnac = (user.user_metadata?.fecha_nacimiento as string | undefined) || "";
+      setFechaNacimiento(fnac);
+      setNuevaFechaNacimiento(fnac);
+    };
+
+    cargarUsuario();
+  }, [router]);
+
+  const handleActualizarNombre = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsgPerfil(null);
+
+    const limpio = nuevoNombre.trim();
+    if (limpio.length < 2 || limpio.length > 30) {
+      setMsgPerfil({
+        tipo: "err",
+        texto: "El nombre debe tener entre 2 y 30 caracteres.",
+      });
+      return;
+    }
+
+    if (limpio !== confirmarNombre.trim()) {
+      setMsgPerfil({ tipo: "err", texto: "Los nombres ingresados no coinciden." });
+      return;
+    }
+
+    setGuardandoPerfil(true);
+    const { error } = await supabase.auth.updateUser({
+      data: { nombre: limpio },
+    });
+
+    if (error) {
+      setMsgPerfil({ tipo: "err", texto: "No se pudo actualizar el nombre." });
+    } else {
+      setNombreActual(limpio);
+      setNuevoNombre("");
+      setConfirmarNombre("");
+      setMsgPerfil({ tipo: "ok", texto: "Nombre actualizado correctamente." });
+    }
+    setGuardandoPerfil(false);
+  };
+
+  const handleActualizarPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsgPass(null);
+
+    if (nuevaPassword.length < 6) {
+      setMsgPass({
+        tipo: "err",
+        texto: "La nueva contraseña debe tener al menos 6 caracteres.",
+      });
+      return;
+    }
+
+    if (nuevaPassword !== confirmarPassword) {
+      setMsgPass({ tipo: "err", texto: "Las contraseñas no coinciden." });
+      return;
+    }
+
+    setGuardandoPass(true);
+    const { error } = await supabase.auth.updateUser({
+      password: nuevaPassword,
+    });
+
+    if (error) {
+      setMsgPass({
+        tipo: "err",
+        texto: "No se pudo cambiar la contraseña. Intentá cerrando y abriendo sesión.",
+      });
+    } else {
+      setNuevaPassword("");
+      setConfirmarPassword("");
+      setMsgPass({ tipo: "ok", texto: "Contraseña actualizada con éxito." });
+    }
+    setGuardandoPass(false);
+  };
+
+  const handleActualizarEdad = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsgEdad(null);
+
+    const edad = calcularEdad(nuevaFechaNacimiento);
+    if (edad === null || edad < 18 || edad > 110) {
+      setMsgEdad({
+        tipo: "err",
+        texto: "Debés ser mayor de 18 años para participar en Prode Misiones.",
+      });
+      return;
+    }
+
+    setGuardandoEdad(true);
+    const { error } = await supabase.auth.updateUser({
+      data: { fecha_nacimiento: nuevaFechaNacimiento },
+    });
+
+    if (error) {
+      setMsgEdad({
+        tipo: "err",
+        texto: "No se pudo actualizar la fecha de nacimiento.",
+      });
+    } else {
+      setFechaNacimiento(nuevaFechaNacimiento);
+      setMsgEdad({ tipo: "ok", texto: "Edad actualizada correctamente." });
+    }
+    setGuardandoEdad(false);
+  };
+
+  const handleEliminarCuenta = async () => {
+    if (!userId || eliminando) return;
+    setEliminando(true);
+
+    await supabase.from("pronosticos").delete().eq("usuario_id", userId);
+    await supabase.from("inscripciones").delete().eq("usuario_id", userId);
+    await supabase.auth.signOut();
+    router.push("/");
+  };
+
+  const edadActual = calcularEdad(fechaNacimiento);
+
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 pb-20">
+      <div className="max-w-2xl mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center text-slate-300 hover:text-white bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold border border-slate-700 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" /> Volver al Tablero
+          </Link>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-emerald-400">
+            Configuración
+          </h1>
+        </div>
+
+        {/* TARJETA 1: PERFIL */}
+        <section className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+          <h2 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+            <User className="w-5 h-5 text-emerald-400" /> Mi Perfil
+          </h2>
+          <p className="text-xs text-slate-400 mb-4">
+            Nombre actual en el ranking:{" "}
+            <strong className="text-white">{nombreActual}</strong>
+          </p>
+
+          {msgPerfil && (
+            <div
+              className={`p-3 rounded-lg mb-4 text-xs font-semibold ${
+                msgPerfil.tipo === "ok"
+                  ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400"
+                  : "bg-red-500/15 border border-red-500/40 text-red-400"
+              }`}
+            >
+              {msgPerfil.texto}
+            </div>
+          )}
+
+          <form onSubmit={handleActualizarNombre} className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Nuevo nombre
+              </label>
+              <input
+                type="text"
+                maxLength={30}
+                required
+                value={nuevoNombre}
+                onChange={(e) => setNuevoNombre(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="Ej: Juan Pérez"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Confirmar nuevo nombre
+              </label>
+              <input
+                type="text"
+                maxLength={30}
+                required
+                value={confirmarNombre}
+                onChange={(e) => setConfirmarNombre(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="Repetí el nuevo nombre"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={guardandoPerfil}
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
+            >
+              {guardandoPerfil ? "Guardando..." : "Guardar cambios"}
+            </button>
+          </form>
+        </section>
+
+        {/* TARJETA 2: CONTRASEÑA */}
+        <section className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+          <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-emerald-400" /> Seguridad y Contraseña
+          </h2>
+
+          {msgPass && (
+            <div
+              className={`p-3 rounded-lg mb-4 text-xs font-semibold ${
+                msgPass.tipo === "ok"
+                  ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400"
+                  : "bg-red-500/15 border border-red-500/40 text-red-400"
+              }`}
+            >
+              {msgPass.texto}
+            </div>
+          )}
+
+          <form onSubmit={handleActualizarPassword} className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Nueva contraseña
+              </label>
+              <input
+                type="password"
+                minLength={6}
+                required
+                value={nuevaPassword}
+                onChange={(e) => setNuevaPassword(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="Mínimo 6 caracteres"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Confirmar nueva contraseña
+              </label>
+              <input
+                type="password"
+                minLength={6}
+                required
+                value={confirmarPassword}
+                onChange={(e) => setConfirmarPassword(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="Repetí la nueva contraseña"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={guardandoPass}
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
+            >
+              {guardandoPass ? "Cambiando..." : "Cambiar contraseña"}
+            </button>
+          </form>
+        </section>
+
+        {/* TARJETA 3: EDAD */}
+        <section className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+          <h2 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-emerald-400" /> Edad (+18)
+          </h2>
+          <p className="text-xs text-slate-400 mb-4">
+            Edad registrada:{" "}
+            <strong className="text-white">
+              {edadActual !== null ? `${edadActual} años` : "Sin registrar"}
+            </strong>
+          </p>
+
+          {msgEdad && (
+            <div
+              className={`p-3 rounded-lg mb-4 text-xs font-semibold ${
+                msgEdad.tipo === "ok"
+                  ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400"
+                  : "bg-red-500/15 border border-red-500/40 text-red-400"
+              }`}
+            >
+              {msgEdad.texto}
+            </div>
+          )}
+
+          <form onSubmit={handleActualizarEdad} className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Fecha de nacimiento
+              </label>
+              <input
+                type="date"
+                required
+                value={nuevaFechaNacimiento}
+                onChange={(e) => setNuevaFechaNacimiento(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none [color-scheme:dark]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={guardandoEdad}
+              className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
+            >
+              {guardandoEdad ? "Guardando..." : "Guardar fecha"}
+            </button>
+          </form>
+        </section>
+
+        {/* TARJETA 4: ZONA DE PELIGRO */}
+        <section className="bg-slate-800 p-6 rounded-2xl border border-red-500/40 shadow-lg">
+          <h2 className="text-lg font-bold text-red-400 mb-2 flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5" /> Zona de Peligro
+          </h2>
+          <p className="text-xs text-slate-400 mb-4">
+            Al dar de baja tu participación se eliminan tus pronósticos cargados
+            y se cierra tu sesión. Esta acción no se puede deshacer.
+          </p>
+
+          {!confirmarEliminar ? (
+            <button
+              onClick={() => setConfirmarEliminar(true)}
+              className="bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/40 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors"
+            >
+              Eliminar mi participación
+            </button>
+          ) : (
+            <div className="bg-red-950/40 border border-red-500/40 p-4 rounded-xl space-y-3">
+              <p className="text-xs text-red-200 font-semibold">
+                ¿Confirmás que querés borrar todos tus pronósticos y salir del
+                torneo?
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={handleEliminarCuenta}
+                  disabled={eliminando}
+                  className="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-xs transition-colors disabled:opacity-50"
+                >
+                  {eliminando ? "Eliminando..." : "Sí, confirmar baja"}
+                </button>
+                <button
+                  onClick={() => setConfirmarEliminar(false)}
+                  className="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-4 py-2 rounded-lg text-xs transition-colors"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/dashboard/page.tsx
+========================================
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "../../lib/supabase";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  Settings,
+  CheckCircle2,
+  Edit2,
+  History,
+  Trophy,
+  CalendarDays,
+  Ticket,
+  Clock,
+} from "lucide-react";
+import Image from "next/image";
+
+type Jornada = {
+  id: number;
+  nombre: string;
+  estado: string;
+  activa: boolean;
+};
+
+type Partido = {
+  id: number;
+  equipo_local: string;
+  equipo_visitante: string;
+  fecha_hora: string;
+  goles_local: number | null;
+  goles_visitante: number | null;
+  jornada_id: number;
+};
+
+type Posicion = {
+  usuario_id: string;
+  usuario_nombre: string;
+  puntos: number;
+  exactos: number;
+  aciertos: number;
+  jugados: number;
+};
+
+type EstadoPronostico = {
+  local: string;
+  visitante: string;
+  puntos_obtenidos: number;
+  guardado: boolean;
+};
+
+type InscripcionUsuario = {
+  jornada_id: number;
+  pagado: boolean;
+};
+
+const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
+
+function parseGoles(valor: string): number | null {
+  const limpio = valor.trim();
+  if (!/^\d{1,2}$/.test(limpio)) return null;
+  const goles = Number(limpio);
+  return Number.isInteger(goles) && goles >= 0 && goles <= 30 ? goles : null;
+}
+
+export default function Dashboard() {
+  const [userId, setUserId] = useState<string>("");
+  const [userName, setUserName] = useState<string>("");
+  const [esAdmin, setEsAdmin] = useState<boolean>(false);
+
+  const [jornadas, setJornadas] = useState<Jornada[]>([]);
+  const [jornadaActivaId, setJornadaActivaId] = useState<number | null>(null);
+  const [partidos, setPartidos] = useState<Partido[]>([]);
+  const [predicciones, setPredicciones] = useState<Record<number, EstadoPronostico>>({});
+  const [inscripciones, setInscripciones] = useState<Record<number, InscripcionUsuario>>({});
+
+  const [tabRanking, setTabRanking] = useState<"fecha" | "global">("fecha");
+  const [rankingFecha, setRankingFecha] = useState<Posicion[]>([]);
+  const [rankingGlobal, setRankingGlobal] = useState<Posicion[]>([]);
+
+  const [offsetServidorMs, setOffsetServidorMs] = useState<number>(0);
+  const [ahora, setAhora] = useState<Date | null>(null);
+
+  const [guardandoPartidoId, setGuardandoPartidoId] = useState<number | null>(null);
+  const [solicitandoPoroto, setSolicitandoPoroto] = useState<boolean>(false);
+  const [mostrarBienvenida, setMostrarBienvenida] = useState<boolean>(false);
+  const [cargandoInicial, setCargandoInicial] = useState<boolean>(true);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+
+  const router = useRouter();
+
+  const cargarRankings = useCallback(async (jornadaId: number | null) => {
+    const [resFecha, resGlobal] = await Promise.all([
+      jornadaId !== null
+        ? supabase.rpc("obtener_ranking", { p_jornada_id: jornadaId })
+        : Promise.resolve({ data: [] as Posicion[], error: null }),
+      supabase.rpc("obtener_ranking", { p_jornada_id: null }),
+    ]);
+
+    if (!resFecha.error && resFecha.data) {
+      setRankingFecha(resFecha.data as Posicion[]);
+    }
+    if (!resGlobal.error && resGlobal.data) {
+      setRankingGlobal(resGlobal.data as Posicion[]);
+    }
+  }, []);
+
+  useEffect(() => {
+    const bienvenidaVisto = localStorage.getItem("bienvenida_prode");
+    if (!bienvenidaVisto) {
+      setMostrarBienvenida(true);
+      localStorage.setItem("bienvenida_prode", "true");
+    }
+
+    let activo = true;
+
+    const inicializar = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+          router.push("/login");
+          return;
+        }
+
+        if (!activo) return;
+
+        setUserId(user.id);
+        const nombre =
+          (user.user_metadata?.nombre as string | undefined)?.trim() ||
+          user.email?.split("@")[0] ||
+          "Jugador";
+        setUserName(nombre);
+
+        // Sincronizar hora oficial del servidor midiendo latencia
+        const t0 = Date.now();
+        const { data: horaSrv } = await supabase.rpc("obtener_hora_servidor");
+        const t1 = Date.now();
+        if (horaSrv) {
+          const latenciaMedia = (t1 - t0) / 2;
+          const offset = new Date(horaSrv as string).getTime() + latenciaMedia - t1;
+          setOffsetServidorMs(offset);
+          setAhora(new Date(Date.now() + offset));
+        } else {
+          setAhora(new Date());
+        }
+
+        // Verificar si es admin para mostrar acceso directo
+        const { data: adminCheck } = await supabase.rpc("es_admin");
+        if (activo && adminCheck === true) {
+          setEsAdmin(true);
+        }
+
+        // Cargar jornadas, partidos, inscripciones propias y pronósticos propios
+        const [resJornadas, resPartidos, resInscripciones, resPronosticos] =
+          await Promise.all([
+            supabase
+              .from("jornadas")
+              .select("id, nombre, estado, activa")
+              .order("id", { ascending: false }),
+            supabase
+              .from("partidos")
+              .select(
+                "id, equipo_local, equipo_visitante, fecha_hora, goles_local, goles_visitante, jornada_id"
+              )
+              .order("fecha_hora", { ascending: true }),
+            supabase
+              .from("inscripciones")
+              .select("jornada_id, pagado")
+              .eq("usuario_id", user.id),
+            supabase
+              .from("pronosticos")
+              .select(
+                "partido_id, prediccion_local, prediccion_visitante, puntos_obtenidos"
+              )
+              .eq("usuario_id", user.id),
+          ]);
+
+        if (resJornadas.error || resPartidos.error) {
+          throw new Error("No se pudieron cargar los datos de la fecha.");
+        }
+
+        if (!activo) return;
+
+        const listaJornadas = (resJornadas.data ?? []) as Jornada[];
+        setJornadas(listaJornadas);
+
+        const jornadaPorDefecto =
+          listaJornadas.find((j) => j.estado === "abierta") ||
+          listaJornadas[0] ||
+          null;
+        const jId = jornadaPorDefecto ? jornadaPorDefecto.id : null;
+        setJornadaActivaId(jId);
+
+        setPartidos((resPartidos.data ?? []) as Partido[]);
+
+        const mapaInsc: Record<number, InscripcionUsuario> = {};
+        (resInscripciones.data ?? []).forEach((ins) => {
+          mapaInsc[ins.jornada_id] = {
+            jornada_id: ins.jornada_id,
+            pagado: Boolean(ins.pagado),
+          };
+        });
+        setInscripciones(mapaInsc);
+
+        const mapaPred: Record<number, EstadoPronostico> = {};
+        (resPronosticos.data ?? []).forEach((p) => {
+          mapaPred[p.partido_id] = {
+            local: String(p.prediccion_local ?? ""),
+            visitante: String(p.prediccion_visitante ?? ""),
+            puntos_obtenidos: p.puntos_obtenidos ?? 0,
+            guardado: true,
+          };
+        });
+        setPredicciones(mapaPred);
+
+        await cargarRankings(jId);
+      } catch {
+        if (activo) {
+          setErrorCarga("Ocurrió un problema al cargar el tablero. Recargá la página.");
+        }
+      } finally {
+        if (activo) setCargandoInicial(false);
+      }
+    };
+
+    inicializar();
+
+    return () => {
+      activo = false;
+    };
+  }, [router, cargarRankings]);
+
+  // Reloj sincronizado en tiempo real
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAhora(new Date(Date.now() + offsetServidorMs));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [offsetServidorMs]);
+
+  const cambiarJornada = async (nuevoId: number) => {
+    setJornadaActivaId(nuevoId);
+    await cargarRankings(nuevoId);
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/");
+  };
+
+  const solicitarPoroto = async () => {
+    if (MODO_GRATUITO || !jornadaActivaId || !userId || solicitandoPoroto) return;
+    setSolicitandoPoroto(true);
+
+    const { error } = await supabase.from("inscripciones").insert([
+      {
+        usuario_id: userId,
+        jornada_id: jornadaActivaId,
+        pagado: false,
+      },
+    ]);
+
+    if (error) {
+      alert("No se pudo registrar la solicitud. Intentá nuevamente.");
+    } else {
+      setInscripciones((prev) => ({
+        ...prev,
+        [jornadaActivaId]: { jornada_id: jornadaActivaId, pagado: false },
+      }));
+    }
+    setSolicitandoPoroto(false);
+  };
+
+  const handleInputChange = (
+    partidoId: number,
+    equipo: "local" | "visitante",
+    valor: string
+  ) => {
+    if (valor !== "" && !/^\d{0,2}$/.test(valor)) return;
+    setPredicciones((prev) => ({
+      ...prev,
+      [partidoId]: {
+        local: prev[partidoId]?.local ?? "",
+        visitante: prev[partidoId]?.visitante ?? "",
+        puntos_obtenidos: prev[partidoId]?.puntos_obtenidos ?? 0,
+        guardado: false,
+        [equipo]: valor,
+      },
+    }));
+  };
+
+  const habilitarEdicion = (partidoId: number) => {
+    setPredicciones((prev) => ({
+      ...prev,
+      [partidoId]: { ...prev[partidoId], guardado: false },
+    }));
+  };
+
+  const guardarPronostico = async (partidoId: number) => {
+    if (guardandoPartidoId === partidoId) return;
+
+    const pred = predicciones[partidoId];
+    const golesLocal = parseGoles(pred?.local ?? "");
+    const golesVisitante = parseGoles(pred?.visitante ?? "");
+
+    if (golesLocal === null || golesVisitante === null) {
+      alert("Ingresá un marcador válido (números enteros entre 0 y 30).");
+      return;
+    }
+
+    setGuardandoPartidoId(partidoId);
+
+    const { error } = await supabase.rpc("guardar_pronostico", {
+      p_partido_id: partidoId,
+      p_local: golesLocal,
+      p_visitante: golesVisitante,
+    });
+
+    if (error) {
+      alert(error.message || "No se pudo guardar el pronóstico.");
+    } else {
+      setPredicciones((prev) => ({
+        ...prev,
+        [partidoId]: {
+          ...prev[partidoId],
+          local: String(golesLocal),
+          visitante: String(golesVisitante),
+          guardado: true,
+        },
+      }));
+      await cargarRankings(jornadaActivaId);
+    }
+
+    setGuardandoPartidoId(null);
+  };
+
+  const formatFecha = (fechaString: string) => {
+    return new Date(fechaString).toLocaleDateString("es-AR", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const jornadaActualObj = jornadas.find((j) => j.id === jornadaActivaId);
+  const inscripcionActual =
+    jornadaActivaId !== null ? inscripciones[jornadaActivaId] : undefined;
+  const estaHabilitadoParaJugar = MODO_GRATUITO
+    ? true
+    : Boolean(inscripcionActual?.pagado);
+
+  const partidosDeLaJornada = partidos.filter(
+    (p) => p.jornada_id === jornadaActivaId
+  );
+
+  const partidosACompletar = ahora
+    ? partidosDeLaJornada.filter((p) => new Date(p.fecha_hora) > ahora)
+    : [];
+  const partidosIniciadosOFinalizados = ahora
+    ? partidosDeLaJornada
+        .filter((p) => new Date(p.fecha_hora) <= ahora)
+        .reverse()
+    : [];
+
+  const posicionesMostradas =
+    tabRanking === "fecha" ? rankingFecha : rankingGlobal;
+
+  if (cargandoInicial) {
+    return (
+      <main className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+        <p className="text-slate-400 animate-pulse font-semibold">
+          Cargando cancha...
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 pb-20">
+      <div className="max-w-6xl mx-auto">
+        <header className="flex flex-col sm:flex-row justify-between items-center mb-8 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl gap-4">
+          <div className="flex items-center gap-4">
+            <Image
+              src="/logo.jpg"
+              alt="Logo Prode Misiones"
+              width={64}
+              height={64}
+              className="rounded-lg shadow-md"
+            />
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                PRODE <span className="text-emerald-400">MISIONES</span>
+              </h1>
+              <p className="text-slate-400 mt-1 text-sm">Hola, {userName}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            {esAdmin && (
+              <Link
+                href="/admin"
+                className="bg-amber-500 hover:bg-amber-400 text-slate-900 px-3 py-2 rounded-lg transition-colors text-xs sm:text-sm font-extrabold"
+              >
+                Panel Admin
+              </Link>
+            )}
+            <Link
+              href="/configuracion"
+              className="p-2 text-slate-400 hover:text-emerald-400 transition-colors"
+              title="Configuración de Perfil"
+            >
+              <Settings className="w-6 h-6" />
+            </Link>
+            <Link
+              href="/reglas"
+              className="bg-slate-700 hover:bg-emerald-500 text-slate-200 hover:text-slate-900 px-4 py-2 rounded-lg transition-colors text-xs sm:text-sm font-bold border border-slate-600 hover:border-emerald-500"
+            >
+              Ver Reglas
+            </Link>
+            <button
+              onClick={handleLogout}
+              className="bg-slate-700 hover:bg-red-500 text-slate-200 hover:text-white px-4 py-2 rounded-lg transition-colors text-xs sm:text-sm font-bold border border-slate-600 hover:border-red-500"
+            >
+              Salir
+            </button>
+          </div>
+        </header>
+
+        {errorCarga && (
+          <div className="bg-red-500/10 border border-red-500/40 text-red-300 p-4 rounded-xl mb-6 text-sm">
+            {errorCarga}
+          </div>
+        )}
+
+        {/* SELECTOR DE FECHA / JORNADA Y ESTADO DE PARTICIPACIÓN */}
+        <div className="bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-700 shadow-lg mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3 w-full md:w-auto">
+            <CalendarDays className="w-5 h-5 text-emerald-400 shrink-0" />
+            <select
+              value={jornadaActivaId ?? ""}
+              onChange={(e) => cambiarJornada(Number(e.target.value))}
+              className="w-full md:w-64 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white font-bold text-sm focus:border-emerald-500 focus:outline-none"
+            >
+              {jornadas.map((j) => (
+                <option key={j.id} value={j.id}>
+                  {j.nombre} ({j.estado === "abierta" ? "Abierta" : "Cerrada"})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {jornadaActualObj && (
+            <div className="w-full md:w-auto flex justify-end">
+              {MODO_GRATUITO ? (
+                <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                  <Ticket className="w-4 h-4" /> Participación gratuita habilitada en{" "}
+                  {jornadaActualObj.nombre}
+                </span>
+              ) : estaHabilitadoParaJugar ? (
+                <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                  <Ticket className="w-4 h-4" /> Poroto acreditado en{" "}
+                  {jornadaActualObj.nombre}
+                </span>
+              ) : inscripcionActual ? (
+                <span className="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 text-amber-300 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
+                  <Clock className="w-4 h-4" /> Solicitud enviada — Esperando
+                  acreditación del admin
+                </span>
+              ) : (
+                <button
+                  onClick={solicitarPoroto}
+                  disabled={
+                    solicitandoPoroto || jornadaActualObj.estado !== "abierta"
+                  }
+                  className="w-full md:w-auto bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold px-5 py-2.5 rounded-lg text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Ticket className="w-4 h-4" />
+                  {solicitandoPoroto
+                    ? "Solicitando..."
+                    : "Acreditar mi poroto para jugar"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* COLUMNA IZQUIERDA: PARTIDOS */}
+          <div className="lg:col-span-2 space-y-6">
+            <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+              <h2 className="text-xl font-bold mb-6 text-emerald-400">
+                Partidos a completar
+              </h2>
+
+              {!estaHabilitadoParaJugar && partidosACompletar.length > 0 && (
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-5 text-xs sm:text-sm text-amber-200">
+                  Tenés que tener tu poroto acreditado en esta fecha para poder
+                  guardar tus pronósticos.
+                </div>
+              )}
+
+              {partidosACompletar.length === 0 ? (
+                <p className="text-slate-400 text-sm">
+                  No hay partidos pendientes de pronóstico en esta fecha.
+                </p>
+              ) : (
+                <ul className="space-y-4">
+                  {partidosACompletar.map((partido) => {
+                    const estaGuardado = predicciones[partido.id]?.guardado;
+                    const bloqueado = !estaHabilitadoParaJugar || estaGuardado;
+
+                    return (
+                      <li
+                        key={partido.id}
+                        className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center"
+                      >
+                        <span className="text-xs text-slate-400 mb-3">
+                          {formatFecha(partido.fecha_hora)}
+                        </span>
+
+                        <div className="flex items-center justify-center gap-2 sm:gap-3 w-full mb-4">
+                          <span className="font-bold text-xs sm:text-sm text-right w-24 sm:w-28 truncate">
+                            {partido.equipo_local}
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                            value={predicciones[partido.id]?.local ?? ""}
+                            onChange={(e) =>
+                              handleInputChange(partido.id, "local", e.target.value)
+                            }
+                            disabled={bloqueado}
+                          />
+                          <span className="text-slate-600 font-bold">-</span>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            className="w-12 h-12 bg-slate-800 border-2 border-slate-600 rounded-lg text-center font-bold text-lg focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+                            value={predicciones[partido.id]?.visitante ?? ""}
+                            onChange={(e) =>
+                              handleInputChange(
+                                partido.id,
+                                "visitante",
+                                e.target.value
+                              )
+                            }
+                            disabled={bloqueado}
+                          />
+                          <span className="font-bold text-xs sm:text-sm text-left w-24 sm:w-28 truncate">
+                            {partido.equipo_visitante}
+                          </span>
+                        </div>
+
+                        {estaHabilitadoParaJugar &&
+                          (estaGuardado ? (
+                            <button
+                              onClick={() => habilitarEdicion(partido.id)}
+                              className="w-full bg-slate-700 hover:bg-slate-600 text-slate-300 text-sm font-bold py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                              Pronóstico Listo (Editar)
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => guardarPronostico(partido.id)}
+                              disabled={guardandoPartidoId === partido.id}
+                              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                              {guardandoPartidoId === partido.id
+                                ? "Guardando..."
+                                : "Guardar Predicción"}
+                            </button>
+                          ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            {/* PARTIDOS ACTIVOS / FINALIZADOS */}
+            {partidosIniciadosOFinalizados.length > 0 && (
+              <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+                <h2 className="text-xl font-bold mb-4 text-slate-300 flex items-center gap-2">
+                  <History className="w-5 h-5 text-emerald-500" /> Partidos
+                  activos y finalizados
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {partidosIniciadosOFinalizados.map((partido) => {
+                    const resultadoOficial =
+                      partido.goles_local !== null &&
+                      partido.goles_visitante !== null;
+                    const miPronostico = predicciones[partido.id];
+
+                    return (
+                      <div
+                        key={partido.id}
+                        className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col items-center"
+                      >
+                        <div className="flex items-center justify-between w-full mb-3">
+                          <span className="text-[11px] text-slate-400">
+                            {formatFecha(partido.fecha_hora)}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              resultadoOficial
+                                ? "bg-emerald-500/15 text-emerald-400"
+                                : "bg-amber-500/15 text-amber-400"
+                            }`}
+                          >
+                            {resultadoOficial
+                              ? "Partido Finalizado"
+                              : "En juego / Cerrado"}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-center gap-2 w-full mb-3">
+                          <span className="font-bold text-xs sm:text-sm text-right w-24 truncate">
+                            {partido.equipo_local}
+                          </span>
+                          <div
+                            className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
+                              resultadoOficial
+                                ? "bg-emerald-950 border-emerald-700 text-emerald-400"
+                                : "bg-slate-800 border-slate-700 text-slate-500"
+                            }`}
+                          >
+                            {resultadoOficial ? partido.goles_local : "-"}
+                          </div>
+                          <span className="text-slate-600 font-bold">-</span>
+                          <div
+                            className={`w-8 h-8 flex items-center justify-center rounded font-bold text-sm border ${
+                              resultadoOficial
+                                ? "bg-emerald-950 border-emerald-700 text-emerald-400"
+                                : "bg-slate-800 border-slate-700 text-slate-500"
+                            }`}
+                          >
+                            {resultadoOficial ? partido.goles_visitante : "-"}
+                          </div>
+                          <span className="font-bold text-xs sm:text-sm text-left w-24 truncate">
+                            {partido.equipo_visitante}
+                          </span>
+                        </div>
+
+                        <div className="bg-slate-800 px-3 py-2 rounded-lg flex flex-col items-center gap-1 w-full justify-center border border-slate-700/50">
+                          <span className="text-slate-400 text-xs">
+                            Tu pronóstico:{" "}
+                            <strong className="text-slate-200">
+                              {miPronostico
+                                ? `${miPronostico.local} a ${miPronostico.visitante}`
+                                : "Sin jugar"}
+                            </strong>
+                          </span>
+                          {resultadoOficial && miPronostico && (
+                            <span
+                              className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                miPronostico.puntos_obtenidos === 6
+                                  ? "bg-emerald-500/20 text-emerald-400"
+                                  : miPronostico.puntos_obtenidos === 3
+                                  ? "bg-amber-500/20 text-amber-400"
+                                  : "bg-slate-700 text-slate-400"
+                              }`}
+                            >
+                              +{miPronostico.puntos_obtenidos} pts
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* COLUMNA DERECHA: TABLA DE POSICIONES */}
+          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg h-fit">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-emerald-400 flex items-center gap-2">
+                <Trophy className="w-5 h-5" /> Posiciones
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-700 mb-5">
+              <button
+                onClick={() => setTabRanking("fecha")}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors ${
+                  tabRanking === "fecha"
+                    ? "bg-emerald-500 text-slate-900"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Esta Fecha
+              </button>
+              <button
+                onClick={() => setTabRanking("global")}
+                className={`py-2 rounded-lg text-xs font-bold transition-colors ${
+                  tabRanking === "global"
+                    ? "bg-emerald-500 text-slate-900"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                Global
+              </button>
+            </div>
+
+            {posicionesMostradas.length === 0 ? (
+              <p className="text-slate-400 text-sm">
+                Todavía no hay jugadores habilitados en esta tabla.
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {posicionesMostradas.map((pos, index) => (
+                  <Link
+                    href={`/jugador/${pos.usuario_id}`}
+                    key={pos.usuario_id}
+                    className="block transition-transform hover:scale-[1.02]"
+                  >
+                    <li className="flex justify-between items-center bg-slate-900 p-3 rounded-lg border border-slate-700 hover:border-emerald-500/50 cursor-pointer">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`font-bold w-6 text-center shrink-0 ${
+                            index === 0
+                              ? "text-yellow-400"
+                              : index === 1
+                              ? "text-slate-300"
+                              : index === 2
+                              ? "text-amber-600"
+                              : "text-slate-500"
+                          }`}
+                        >
+                          {index + 1}°
+                        </span>
+                        <div className="min-w-0">
+                          <p
+                            className="text-sm font-medium truncate"
+                            title={pos.usuario_nombre}
+                          >
+                            {pos.usuario_nombre}
+                          </p>
+                          <p className="text-[10px] text-slate-500">
+                            {pos.exactos} exactos · {pos.aciertos} aciertos
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-bold text-emerald-400 bg-emerald-400/10 px-3 py-1 rounded-full text-sm shrink-0">
+                        {pos.puntos} pts
+                      </span>
+                    </li>
+                  </Link>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {mostrarBienvenida && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-slate-800 border border-emerald-500/30 p-8 rounded-2xl shadow-2xl max-w-lg w-full relative">
+            <h2 className="text-2xl font-bold text-white mb-4">
+              ¡Bienvenido a Prode Misiones! ⚽
+            </h2>
+            <div className="space-y-4 text-slate-300 text-sm leading-relaxed mb-8">
+              <p>
+                Nacimos de la pasión por el fútbol y de esas eternas
+                discusiones entre amigos para demostrar quién sabe más.
+              </p>
+              <p>
+                {MODO_GRATUITO
+                  ? "🏆 Elegí la fecha abierta, cargá tus pronósticos gratis antes del pitazo inicial y competí por la punta."
+                  : "🏆 Acreditá tu poroto en la fecha abierta, cargá tus pronósticos antes del pitazo inicial y competí por la punta."}
+              </p>
+            </div>
+            <button
+              onClick={() => setMostrarBienvenida(false)}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors"
+            >
+              ¡Entendido, a jugar!
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/globals.css
+========================================
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+
+========================================
+ARCHIVO: src/app/jugador/[id]/page.tsx
+========================================
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { supabase } from "../../../lib/supabase";
+import Link from "next/link";
+import { ArrowLeft, Trophy, History } from "lucide-react";
+
+type FilaPerfil = {
+  usuario_nombre: string;
+  partido_id: number | null;
+  equipo_local: string | null;
+  equipo_visitante: string | null;
+  fecha_hora: string | null;
+  goles_local: number | null;
+  goles_visitante: number | null;
+  prediccion_local: number | null;
+  prediccion_visitante: number | null;
+  puntos_obtenidos: number;
+};
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function PerfilContenido() {
+  const params = useParams();
+  const router = useRouter();
+  const rawId = typeof params?.id === "string" ? params.id : "";
+
+  const [nombreJugador, setNombreJugador] = useState<string>("");
+  const [partidos, setPartidos] = useState<FilaPerfil[]>([]);
+  const [cargando, setCargando] = useState<boolean>(true);
+  const [noEncontrado, setNoEncontrado] = useState<boolean>(false);
+
+  useEffect(() => {
+    let activo = true;
+
+    const cargarPerfil = async () => {
+      if (!UUID_REGEX.test(rawId)) {
+        if (activo) {
+          setNoEncontrado(true);
+          setCargando(false);
+        }
+        return;
+      }
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.push("/login");
+        return;
+      }
+
+      const { data, error } = await supabase.rpc("obtener_perfil_jugador", {
+        p_usuario_id: rawId,
+      });
+
+      if (!activo) return;
+
+      if (error || !data || data.length === 0) {
+        setNoEncontrado(true);
+      } else {
+        const filas = data as FilaPerfil[];
+        setNombreJugador(filas[0].usuario_nombre);
+        setPartidos(filas.filter((f) => f.partido_id !== null));
+      }
+
+      setCargando(false);
+    };
+
+    cargarPerfil();
+
+    return () => {
+      activo = false;
+    };
+  }, [rawId, router]);
+
+  const puntosVisibles = partidos.reduce(
+    (acc, p) => acc + (p.puntos_obtenidos || 0),
+    0
+  );
+
+  if (cargando) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+        <p className="text-slate-400 animate-pulse font-semibold">
+          Cargando historial del jugador...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto">
+      <div className="mb-6">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center text-slate-300 hover:text-white bg-slate-800 px-4 py-2 rounded-lg text-sm font-bold border border-slate-700 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" /> Volver a Posiciones
+        </Link>
+      </div>
+
+      {noEncontrado ? (
+        <div className="bg-slate-800 p-8 rounded-2xl border border-slate-700 text-center">
+          <h1 className="text-xl font-bold text-white mb-2">
+            Jugador no encontrado
+          </h1>
+          <p className="text-slate-400 text-sm">
+            El perfil solicitado no existe o no está disponible.
+          </p>
+        </div>
+      ) : (
+        <>
+          <header className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl mb-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+              <span className="text-xs uppercase tracking-wider text-emerald-400 font-bold">
+                Historial Público
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+                {nombreJugador}
+              </h1>
+            </div>
+            <div className="bg-slate-900 px-5 py-3 rounded-xl border border-emerald-500/30 flex items-center gap-3">
+              <Trophy className="w-6 h-6 text-emerald-400" />
+              <div>
+                <p className="text-xs text-slate-400">Puntos (últimos 30)</p>
+                <p className="text-xl font-extrabold text-emerald-400">
+                  {puntosVisibles} pts
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <section className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg">
+            <h2 className="text-lg font-bold text-slate-200 mb-4 flex items-center gap-2">
+              <History className="w-5 h-5 text-emerald-400" /> Pronósticos en
+              partidos iniciados
+            </h2>
+
+            {partidos.length === 0 ? (
+              <p className="text-slate-400 text-sm">
+                Todavía no hay partidos iniciados para mostrar.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {partidos.map((p) => {
+                  const finalizado =
+                    p.goles_local !== null && p.goles_visitante !== null;
+                  const jugo =
+                    p.prediccion_local !== null &&
+                    p.prediccion_visitante !== null;
+
+                  return (
+                    <li
+                      key={p.partido_id}
+                      className="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3"
+                    >
+                      <div className="text-center sm:text-left">
+                        <p className="text-[11px] text-slate-500 mb-1">
+                          {p.fecha_hora
+                            ? new Date(p.fecha_hora).toLocaleDateString(
+                                "es-AR",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )
+                            : ""}
+                        </p>
+                        <p className="font-bold text-sm text-white">
+                          {p.equipo_local}{" "}
+                          <span className="text-emerald-400 mx-1">
+                            {finalizado
+                              ? `${p.goles_local} - ${p.goles_visitante}`
+                              : "vs"}
+                          </span>{" "}
+                          {p.equipo_visitante}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-slate-400 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                          Jugó:{" "}
+                          <strong className="text-white">
+                            {jugo
+                              ? `${p.prediccion_local} - ${p.prediccion_visitante}`
+                              : "Sin pronóstico"}
+                          </strong>
+                        </span>
+
+                        {finalizado && jugo && (
+                          <span
+                            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+                              p.puntos_obtenidos === 6
+                                ? "bg-emerald-500/20 text-emerald-400"
+                                : p.puntos_obtenidos === 3
+                                ? "bg-amber-500/20 text-amber-400"
+                                : "bg-slate-700 text-slate-400"
+                            }`}
+                          >
+                            +{p.puntos_obtenidos} pts
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function PerfilJugador() {
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 pb-20">
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center">
+            <p className="text-slate-400 animate-pulse font-semibold">
+              Cargando historial del jugador...
+            </p>
+          </div>
+        }
+      >
+        <PerfilContenido />
+      </Suspense>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/layout.tsx
+========================================
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import Image from "next/image";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "Prode Misiones",
+  description: "Jugá al prode con tus amigos",
+  icons: {
+    icon: "/logo.jpg",
+    apple: "/logo.jpg",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const enMantenimiento = process.env.NEXT_PUBLIC_MANTENIMIENTO === "true";
+
+  return (
+    <html
+      lang="es"
+      translate="no"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      {enMantenimiento ? (
+        <body className="min-h-screen flex items-center justify-center bg-slate-900 p-4 sm:p-8">
+          <div className="w-full max-w-4xl flex flex-col items-center justify-center gap-6">
+            <Image
+              src="/Prode Misiones en mantenimiento.png"
+              alt="Prode Misiones en mantenimiento"
+              width={1200}
+              height={675}
+              priority
+              className="w-full h-auto rounded-3xl shadow-2xl border-4 border-amber-500/50"
+            />
+          </div>
+        </body>
+      ) : (
+        <body className="min-h-full flex flex-col bg-slate-900 text-white">
+          <div className="flex-grow">{children}</div>
+
+          <footer className="w-full text-center py-6 text-xs text-slate-400 tracking-widest font-medium select-none bg-slate-900 border-t border-slate-800">
+            Soluciones Guazu | Asistencia: 3764-803852
+          </footer>
+        </body>
+      )}
+    </html>
+  );
+}
+
+========================================
+ARCHIVO: src/app/login/page.tsx
+========================================
+"use client";
+
+import { useState } from "react";
+import { supabase } from "../../lib/supabase";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { useRouter } from "next/navigation";
+
+function traducirErrorAuth(mensaje: string): string {
+  const m = mensaje.toLowerCase();
+  if (m.includes("invalid login credentials")) {
+    return "Correo o contraseña incorrectos.";
+  }
+  if (m.includes("email not confirmed")) {
+    return "Confirmá tu correo electrónico antes de ingresar.";
+  }
+  if (m.includes("too many requests")) {
+    return "Demasiados intentos. Esperá unos minutos y volvé a probar.";
+  }
+  return "No se pudo iniciar sesión. Verificá tus datos.";
+}
+
+export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading) return;
+
+    setLoading(true);
+    setError(null);
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (signInError) {
+      setError(traducirErrorAuth(signInError.message));
+      setLoading(false);
+    } else {
+      router.push("/dashboard");
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <Link
+          href="/"
+          className="inline-flex items-center text-slate-400 hover:text-white mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Volver al inicio
+        </Link>
+
+        <div className="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700">
+          <h2 className="text-2xl font-bold text-white mb-6 text-center">
+            Iniciar Sesión
+          </h2>
+
+          {error && (
+            <div className="bg-red-500/10 border border-red-500 text-red-400 p-3 rounded-lg mb-6 text-sm">
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-1">
+                Correo Electrónico
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                placeholder="tu@email.com"
+                required
+              />
+            </div>
+
+            <div>
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-slate-300">
+                  Contraseña
+                </label>
+                <Link
+                  href="/recuperar"
+                  className="text-xs text-emerald-400 hover:underline"
+                >
+                  ¿Olvidaste tu contraseña?
+                </Link>
+              </div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors mt-6 disabled:opacity-50"
+            >
+              {loading ? "Iniciando..." : "Ingresar"}
+            </button>
+          </form>
+
+          <p className="text-slate-400 text-center mt-6 text-sm">
+            ¿No tenés cuenta?{" "}
+            <Link href="/registro" className="text-emerald-400 hover:underline">
+              Registrate acá
+            </Link>
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/page.tsx
+========================================
+import Link from "next/link";
+import Image from "next/image";
+
+export default function Home() {
+  return (
+    <main className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
+      <div className="bg-slate-800 p-8 rounded-2xl shadow-xl max-w-md w-full border border-slate-700 flex flex-col items-center">
+        <Image 
+          src="/logo.jpg" 
+          alt="Prode Misiones Logo" 
+          width={400} 
+          height={225} 
+          className="rounded-lg shadow-2xl mb-6 w-full object-cover"
+        />
+        
+        <p className="text-slate-400 mb-8">
+          Demostrá cuánto sabés de fútbol y competí con tus amigos.
+        </p>
+        
+        <Link href="/login" className="w-full block bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors mb-4 text-center">
+          Iniciar Sesión
+        </Link>
+        
+        <Link href="/registro" className="w-full block bg-transparent hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-lg border border-slate-600 transition-colors text-center">
+          Crear Cuenta
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/recuperar/page.tsx
+========================================
+"use client";
+
+import { useState } from "react";
+import { supabase } from "../../lib/supabase";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+export default function RecuperarPassword() {
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  const handleRecuperar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/actualizar-password`,
+    });
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setSuccess(true);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <Link
+          href="/login"
+          className="inline-flex items-center text-slate-400 hover:text-white mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Volver al Login
+        </Link>
+
+        <div className="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700">
+          <h2 className="text-2xl font-bold text-white mb-2 text-center">
+            Recuperar Contraseña
+          </h2>
+          <p className="text-slate-400 text-sm text-center mb-6">
+            Ingresá tu correo y te enviaremos un enlace para restablecerla.
+          </p>
+
+          {error && (
+            <div className="bg-red-500/10 border border-red-500 text-red-500 p-3 rounded-lg mb-6 text-sm">
+              {error}
+            </div>
+          )}
+
+          {success ? (
+            <div className="bg-emerald-500/10 border border-emerald-500 text-emerald-500 p-6 rounded-lg text-center">
+              <h3 className="font-bold text-lg mb-2">¡Enlace enviado!</h3>
+              <p className="text-sm">Revisá tu bandeja de entrada (o correo no deseado) para continuar.</p>
+            </div>
+          ) : (
+            <form onSubmit={handleRecuperar} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Correo Electrónico
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                  placeholder="tu@email.com"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors mt-6 disabled:opacity-50"
+              >
+                {loading ? "Enviando..." : "Enviar enlace"}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/registro/page.tsx
+========================================
+"use client";
+
+import { useState } from "react";
+import { supabase } from "../../lib/supabase";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+export default function Registro() {
+  const [nombre, setNombre] = useState("");
+  const [fechaNacimiento, setFechaNacimiento] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+
+  const calcularEdad = (fecha: string) => {
+    const hoy = new Date();
+    const nac = new Date(fecha);
+    let edad = hoy.getFullYear() - nac.getFullYear();
+    const mes = hoy.getMonth() - nac.getMonth();
+    if (mes < 0 || (mes === 0 && hoy.getDate() < nac.getDate())) {
+      edad--;
+    }
+    return edad;
+  };
+
+  const handleRegistro = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    if (calcularEdad(fechaNacimiento) < 18) {
+      setError("Debés ser mayor de 18 años para participar en el Prode.");
+      setLoading(false);
+      return;
+    }
+
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          nombre: nombre,
+          fecha_nacimiento: fechaNacimiento,
+        },
+      },
+    });
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setSuccess(true);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <main className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-md">
+        <Link
+          href="/"
+          className="inline-flex items-center text-slate-400 hover:text-white mb-6 transition-colors"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" />
+          Volver al inicio
+        </Link>
+
+        <div className="bg-slate-800 p-8 rounded-2xl shadow-xl border border-slate-700">
+          <h2 className="text-2xl font-bold text-white mb-6 text-center">
+            Crear Cuenta
+          </h2>
+
+          {error && (
+            <div className="bg-red-500/10 border border-red-500 text-red-500 p-3 rounded-lg mb-6 text-sm">
+              {error}
+            </div>
+          )}
+
+          {success ? (
+            <div className="bg-emerald-500/10 border border-emerald-500 text-emerald-500 p-6 rounded-lg text-center">
+              <h3 className="font-bold text-lg mb-2">¡Cuenta creada!</h3>
+              <p className="text-sm mb-4">Ya podés iniciar sesión en la plataforma.</p>
+              <Link
+                href="/login"
+                className="inline-block bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-2 px-4 rounded-lg transition-colors"
+              >
+                Ir a Iniciar Sesión
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleRegistro} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Nombre o Nickname
+                </label>
+                <input
+                  type="text"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                  placeholder="Ej: Juan, ElKun..."
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Fecha de Nacimiento
+                </label>
+                <input
+                  type="date"
+                  value={fechaNacimiento}
+                  onChange={(e) => setFechaNacimiento(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Correo Electrónico
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                  placeholder="tu@email.com"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-1">
+                  Contraseña (mínimo 6 caracteres)
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500 transition-colors"
+                  placeholder="••••••••"
+                  minLength={6}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-3 px-4 rounded-lg transition-colors mt-6 disabled:opacity-50"
+              >
+                {loading ? "Registrando..." : "Registrarme"}
+              </button>
+            </form>
+          )}
+
+          {!success && (
+            <p className="text-slate-400 text-center mt-6 text-sm">
+              ¿Ya tenés cuenta?{" "}
+              <Link href="/login" className="text-emerald-400 hover:underline">
+                Iniciá sesión acá
+              </Link>
+            </p>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/app/reglas/page.tsx
+========================================
+import Link from "next/link";
+import { ArrowLeft, MessageCircle } from "lucide-react";
+
+const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
+
+export default function Reglas() {
+  return (
+    <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 flex flex-col items-center">
+      <div className="w-full max-w-3xl mt-6 sm:mt-8 mb-20">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center text-slate-400 hover:text-white mb-6 transition-colors text-sm font-semibold"
+        >
+          <ArrowLeft className="w-5 h-5 mr-2" /> Volver al panel
+        </Link>
+
+        <div className="bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-700 shadow-xl space-y-8">
+          <div className="text-center border-b border-slate-700 pb-6">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">
+              ⚽ REGLAMENTO OFICIAL DEL PRODE MISIONES
+            </h1>
+            <p className="text-slate-400 text-xs sm:text-sm mt-2">
+              {MODO_GRATUITO
+                ? "Condiciones generales de participación gratuita, puntajes y reconocimientos"
+                : "Condiciones generales de participación, puntajes y premios"}
+            </p>
+          </div>
+
+          {/* 1. Participación */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              🎟️ 1. Participación
+            </h2>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              La participación en Prode Misiones implica la aceptación total e
+              incondicional del presente reglamento.
+            </p>
+            {MODO_GRATUITO ? (
+              <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                <li>
+                  La participación en esta edición es{" "}
+                  <strong className="text-emerald-400">100% gratuita</strong>{" "}
+                  para todos los usuarios registrados mayores de 18 años, sin
+                  compra de porotos, transferencias ni aranceles de inscripción.
+                </li>
+                <li>
+                  Cada participante registrado queda habilitado automáticamente
+                  para cargar sus pronósticos en las jornadas abiertas.
+                </li>
+                <li>
+                  Los pronósticos deberán cargarse antes del inicio de cada
+                  encuentro. No se admitirán modificaciones una vez comenzado el
+                  partido.
+                </li>
+              </ul>
+            ) : (
+              <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                <li>
+                  El valor de cada poroto (inscripción por fecha) es de{" "}
+                  <strong className="text-white">
+                    $3.000 (tres mil pesos argentinos)
+                  </strong>
+                  .
+                </li>
+                <li>
+                  La adquisición del poroto deberá realizarse mediante
+                  transferencia al alias:{" "}
+                  <strong className="text-emerald-400 font-mono select-all">
+                    prod-misiones
+                  </strong>
+                  .
+                </li>
+                <li>
+                  La participación quedará confirmada únicamente una vez enviado
+                  el comprobante de pago al número{" "}
+                  <strong className="text-amber-300">3764-803852</strong>.
+                </li>
+                <li>
+                  En caso de realizar el pago y no enviar el comprobante
+                  correspondiente, la inscripción será considerada{" "}
+                  <strong className="text-red-400">nula</strong>, sin excepción.
+                </li>
+                <li>
+                  Cada participante será responsable de verificar que su
+                  inscripción haya sido validada correctamente antes del cierre
+                  de la fecha.
+                </li>
+                <li>
+                  Los pronósticos deberán cargarse antes del inicio de la
+                  jornada correspondiente. No se admitirán modificaciones una
+                  vez comenzado el primer partido de la fecha.
+                </li>
+              </ul>
+            )}
+          </section>
+
+          {/* 2. Sistema de Puntaje */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              🎯 2. Sistema de Puntaje
+            </h2>
+            <p className="text-slate-300 text-sm">
+              Los puntos se otorgarán de la siguiente manera:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-2">
+              <div className="bg-slate-900 border border-emerald-500/40 rounded-xl p-4">
+                <span className="text-emerald-400 font-extrabold text-lg block mb-1">
+                  🔥 6 puntos
+                </span>
+                <p className="text-slate-300 text-xs leading-relaxed">
+                  Acierto exacto del marcador.
+                </p>
+              </div>
+              <div className="bg-slate-900 border border-amber-500/40 rounded-xl p-4">
+                <span className="text-amber-400 font-extrabold text-lg block mb-1">
+                  ✅ 3 puntos
+                </span>
+                <p className="text-slate-300 text-xs leading-relaxed">
+                  Acierto del resultado general (victoria local, empate o
+                  victoria visitante), sin acertar el marcador exacto.
+                </p>
+              </div>
+              <div className="bg-slate-900 border border-slate-700 rounded-xl p-4">
+                <span className="text-slate-400 font-extrabold text-lg block mb-1">
+                  ❌ 0 puntos
+                </span>
+                <p className="text-slate-400 text-xs leading-relaxed">
+                  Pronóstico incorrecto.
+                </p>
+              </div>
+            </div>
+            <p className="text-slate-400 text-xs">
+              Los puntajes serán calculados de manera automática utilizando los
+              resultados oficiales de cada encuentro.
+            </p>
+          </section>
+
+          {/* 3. Premios */}
+          <section className="space-y-4">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              🏆 3. Premios
+            </h2>
+            <p className="text-slate-300 text-sm">
+              Al finalizar cada fecha se confeccionará la clasificación final de
+              los participantes.
+            </p>
+
+            {MODO_GRATUITO ? (
+              <>
+                <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
+                  <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                    🥇 Modalidad Recreativa y Promocional
+                  </h3>
+                  <p className="text-white font-bold text-sm sm:text-base">
+                    Competencia gratuita por ranking sin pozos en dinero. Los
+                    reconocimientos o premios promocionales de cada fecha serán
+                    informados previamente por la organización.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    🛡️ Verificación de Participación
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    La organización se reserva el derecho de verificar la
+                    identidad de los participantes y el cumplimiento de todas
+                    las condiciones de juego limpio antes de validar los
+                    resultados finales. Ante cuentas duplicadas o intentos de
+                    vulnerar el sistema, se anularán las participaciones
+                    involucradas.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
+                  <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
+                    🥇 Premio Principal
+                  </h3>
+                  <p className="text-white font-extrabold text-lg">
+                    Primer Premio: $30.000 (treinta mil pesos argentinos).
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    💳 Condiciones del Premio
+                  </h3>
+                  <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+                    <li>
+                      El premio será abonado exclusivamente mediante{" "}
+                      <strong className="text-white">
+                        transferencia bancaria o billetera virtual
+                      </strong>
+                      . El pago se realizará una vez finalizada y validada
+                      oficialmente la fecha correspondiente.
+                    </li>
+                    <li>
+                      Los premios estarán sujetos a una participación mínima de{" "}
+                      <strong className="text-white">
+                        10 participantes confirmados
+                      </strong>
+                      .
+                    </li>
+                    <li>
+                      La organización podrá verificar resultados, puntajes e
+                      inscripciones antes de efectuar cualquier pago.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    📈 Crecimiento del Pozo
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Una vez superados los{" "}
+                    <strong className="text-white">
+                      30 participantes confirmados
+                    </strong>
+                    , el pozo de premios podrá incrementarse de manera
+                    progresiva según la cantidad de inscriptos de cada fecha. La
+                    organización informará oportunamente cualquier incremento en
+                    los premios antes del inicio de la jornada correspondiente.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <h3 className="text-base font-bold text-slate-100">
+                    🛡️ Reserva y Verificación de Pago
+                  </h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    La organización se reserva el derecho de verificar la
+                    identidad del ganador, la validez de su inscripción y el
+                    cumplimiento de todas las condiciones de participación antes
+                    de efectuar el pago de cualquier premio.
+                  </p>
+                  <p className="text-slate-300 text-sm">
+                    En caso de detectarse irregularidades, incluyendo pero no
+                    limitándose a:
+                  </p>
+                  <ul className="list-disc pl-5 space-y-1.5 text-slate-300 text-sm">
+                    <li>Utilización de cuentas duplicadas.</li>
+                    <li>Inscripciones con datos falsos o incompletos.</li>
+                    <li>Falta de acreditación o validación del pago.</li>
+                    <li>Manipulación o intento de vulnerar el sistema.</li>
+                    <li>
+                      Incumplimiento de cualquiera de las reglas establecidas.
+                    </li>
+                  </ul>
+                  <p className="text-slate-300 text-sm leading-relaxed pt-1">
+                    La organización podrá suspender temporalmente la entrega del
+                    premio hasta finalizar las verificaciones correspondientes
+                    o, de comprobarse una infracción, anular la participación y
+                    dejar sin efecto el derecho al cobro del premio. Asimismo,
+                    la organización podrá solicitar los datos necesarios para
+                    efectuar la transferencia y verificar la titularidad de la
+                    cuenta receptora antes de realizar cualquier pago.
+                  </p>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* 4. Determinación de Ganadores */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              ⚖️ 4. Determinación de Ganadores
+            </h2>
+            <p className="text-slate-300 text-sm">
+              Será considerado ganador de la fecha el participante que obtenga
+              la mayor cantidad de puntos.
+            </p>
+            <p className="text-slate-200 text-sm font-semibold">
+              En caso de empate:
+            </p>
+            <ol className="list-decimal pl-5 space-y-2 text-slate-300 text-sm">
+              <li>
+                Tendrá prioridad quien haya acertado más marcadores exactos.
+              </li>
+              <li>
+                Si persiste el empate, se considerará la cantidad total de
+                resultados acertados.
+              </li>
+              <li>
+                {MODO_GRATUITO
+                  ? "Si la igualdad continúa, el primer puesto podrá compartirse entre los participantes empatados."
+                  : "Si la igualdad continúa, el premio podrá dividirse en partes iguales entre los participantes empatados."}
+              </li>
+            </ol>
+            <p className="text-slate-400 text-xs">
+              La decisión de la administración será considerada válida y
+              definitiva.
+            </p>
+          </section>
+
+          {/* 5. Resultados Oficiales */}
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              📋 5. Resultados Oficiales
+            </h2>
+            <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+              <li>
+                Todos los resultados utilizados para el cálculo de puntos serán
+                aquellos considerados oficiales al finalizar cada encuentro.
+              </li>
+              <li>
+                La organización podrá utilizar como referencia organismos
+                oficiales, entidades deportivas reconocidas y plataformas
+                estadísticas especializadas.
+              </li>
+              <li>
+                Una vez validada una fecha, no se realizarán modificaciones por
+                correcciones estadísticas posteriores.
+              </li>
+            </ul>
+          </section>
+
+          {/* 6. Partidos con Tiempo Suplementario y Penales */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              ⏱️ 6. Partidos con Tiempo Suplementario y Penales
+            </h2>
+            <p className="text-slate-300 text-sm">
+              Para todos los encuentros incluidos en el Prode:
+            </p>
+            <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+              <li>
+                Si el partido finaliza durante los 90 minutos reglamentarios,
+                ese será el resultado considerado.
+              </li>
+              <li>
+                Si el encuentro requiere tiempo suplementario, se tomará como
+                válido el resultado existente al finalizar los 120 minutos de
+                juego.
+              </li>
+              <li>
+                <strong className="text-white">
+                  Las definiciones por penales no serán consideradas para el
+                  cálculo de puntos.
+                </strong>
+              </li>
+              <li>
+                El resultado válido para el Prode será siempre el marcador
+                existente antes de la ejecución de los penales.
+              </li>
+            </ul>
+            <div className="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-1.5 text-xs sm:text-sm text-slate-300">
+              <p className="font-bold text-emerald-400 mb-1">📌 Ejemplos:</p>
+              <p>
+                - Si un partido termina <strong>1-1</strong> y posteriormente un
+                equipo gana por penales, el resultado válido para el Prode será{" "}
+                <strong className="text-white">1-1</strong>.
+              </p>
+              <p>
+                - Si un partido finaliza <strong>2-2</strong> luego del tiempo
+                suplementario y posteriormente se define por penales, el
+                resultado válido para el Prode será{" "}
+                <strong className="text-white">2-2</strong>.
+              </p>
+            </div>
+          </section>
+
+          {/* 7. Transparencia y Publicación de Resultados */}
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              📢 7. Transparencia y Publicación de Resultados
+            </h2>
+            <p className="text-slate-300 text-sm">
+              Con el objetivo de garantizar la transparencia del juego:
+            </p>
+            <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+              <li>
+                Los resultados, posiciones y puntajes podrán ser publicados
+                públicamente al finalizar cada fecha.
+              </li>
+              <li>
+                Los participantes aceptan la publicación de su nombre de usuario
+                y puntaje dentro de las clasificaciones.
+              </li>
+              <li>
+                La administración mantendrá actualizada la información
+                correspondiente a cada jornada disputada.
+              </li>
+            </ul>
+          </section>
+
+          {/* 8. Ranking General */}
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              📊 8. Ranking General
+            </h2>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              La administración podrá implementar rankings generales anuales,
+              semestrales o por temporada. Estos rankings podrán contar con
+              premios adicionales, reconocimientos especiales o beneficios
+              determinados por la organización. Las condiciones particulares
+              serán comunicadas oportunamente.
+            </p>
+          </section>
+
+          {/* 9. Restricciones de Participación */}
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              🚫 9. Restricciones de Participación
+            </h2>
+            <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
+              <li>
+                Está estrictamente prohibida la creación y utilización de
+                cuentas duplicadas. Cada participante podrá competir únicamente
+                con una cuenta registrada.
+              </li>
+              <li>
+                Ante la detección de múltiples cuentas pertenecientes a una misma
+                persona, la organización podrá anular las participaciones
+                involucradas sin obligación de reintegro.
+              </li>
+              <li>
+                Cualquier conducta que busque obtener ventajas indebidas podrá
+                derivar en la descalificación inmediata.
+              </li>
+            </ul>
+          </section>
+
+          {/* 10. Cierre de Pronósticos / Fecha Límite de Pago */}
+          <section className="space-y-2">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              {MODO_GRATUITO
+                ? "⏰ 10. Cierre de Pronósticos"
+                : "⏰ 10. Fecha Límite de Pago"}
+            </h2>
+            {MODO_GRATUITO ? (
+              <p className="text-slate-300 text-sm leading-relaxed">
+                La carga y edición de pronósticos se bloquea automáticamente en
+                el servidor{" "}
+                <strong className="text-amber-300">
+                  al horario oficial de inicio de cada partido
+                </strong>
+                . Una vez iniciado el encuentro, no se admitirán modificaciones.
+              </p>
+            ) : (
+              <p className="text-slate-300 text-sm leading-relaxed">
+                La acreditación del pago y el envío del comprobante deberán
+                realizarse como máximo{" "}
+                <strong className="text-amber-300">
+                  30 minutos antes del inicio del primer partido de la fecha
+                </strong>
+                . Los pagos o comprobantes enviados fuera de dicho plazo podrán
+                ser rechazados para la jornada correspondiente.
+              </p>
+            )}
+          </section>
+
+          {/* 11. Deslinde de Responsabilidad */}
+          <section className="space-y-3">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              ⚠️ 11. Deslinde de Responsabilidad
+            </h2>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              La administración de Prode Misiones actúa exclusivamente como
+              organizadora de un juego de pronósticos deportivos entre
+              participantes. La organización no será responsable por:
+            </p>
+            <ul className="list-disc pl-5 space-y-1.5 text-slate-300 text-sm">
+              <li>Errores de carga de pronósticos.</li>
+              <li>Problemas de conexión a internet.</li>
+              <li>
+                Fallas técnicas de dispositivos, aplicaciones o navegadores.
+              </li>
+              {!MODO_GRATUITO && <li>Comprobantes enviados fuera de término.</li>}
+              <li>
+                {MODO_GRATUITO
+                  ? "Errores cometidos por los participantes al momento de registrarse o cargar sus jugadas."
+                  : "Errores cometidos por los participantes al momento de registrarse o realizar pagos."}
+              </li>
+              <li>
+                Suspensiones, reprogramaciones o cancelaciones de partidos
+                dispuestas por organismos externos.
+              </li>
+              <li>
+                Casos de fuerza mayor que impidan el normal desarrollo de la
+                competencia.
+              </li>
+            </ul>
+            <p className="text-slate-300 text-sm leading-relaxed pt-1">
+              La organización se reserva el derecho de modificar, suspender o
+              cancelar cualquier fecha cuando circunstancias extraordinarias lo
+              requieran para preservar la transparencia y el correcto
+              funcionamiento del Prode. La participación implica la aceptación
+              total de todas las reglas y condiciones aquí establecidas.
+            </p>
+          </section>
+
+          {/* Pie de contacto y juego responsable */}
+          <div className="border-t border-slate-700 pt-8 text-center">
+            <p className="text-red-400 font-bold uppercase tracking-wider mb-6 text-xs sm:text-sm">
+              ¡Jugar compulsivamente es perjudicial para la Salud!
+            </p>
+            <h3 className="text-lg font-bold text-white mb-4">
+              {MODO_GRATUITO
+                ? "Dudas y consultas:"
+                : "Dudas y envío de comprobantes:"}
+            </h3>
+            <a
+              href={
+                MODO_GRATUITO
+                  ? "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20y%20te%20responderemos%20a%20la%20brevedad"
+                  : "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20o%20comprobante%20y%20te%20responderemos%20a%20la%20brevedad"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe57] text-white font-bold py-3 px-6 rounded-xl transition-colors shadow-lg w-full sm:w-auto"
+            >
+              <MessageCircle className="w-6 h-6" />
+              Contactar por WhatsApp (3764-803852)
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+========================================
+ARCHIVO: src/lib/supabase.js
+========================================
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const supabase = createClient(supabaseUrl, supabaseKey);

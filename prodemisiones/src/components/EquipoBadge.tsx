@@ -16,6 +16,8 @@ export default function EquipoBadge({
 }: EquipoBadgeProps) {
   const [errorCarga, setErrorCarga] = useState(false);
   const { sigla, escudo } = obtenerInfoEquipo(nombre);
+  const mostrarSubtituloSigla =
+    !soloSigla && nombre.trim().toUpperCase() !== sigla.toUpperCase();
 
   const visualEscudo =
     !escudo || errorCarga ? (
@@ -50,7 +52,7 @@ export default function EquipoBadge({
           </>
         )}
       </span>
-      {!soloSigla && (
+      {mostrarSubtituloSigla && (
         <span className="hidden sm:inline text-[10px] font-bold text-slate-400 tracking-widest">
           {sigla}
         </span>
