@@ -22,8 +22,8 @@ export const metadata: Metadata = {
   title: "Prode Misiones",
   description: "Jugá al prode con tus amigos",
   icons: {
-    icon: "/logo.jpg",
-    apple: "/logo.jpg",
+    icon: "/icon-512.png",
+    apple: "/icon-512.png",
   },
   appleWebApp: {
     capable: true,
