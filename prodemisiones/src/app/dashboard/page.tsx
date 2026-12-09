@@ -56,8 +56,6 @@ type InscripcionUsuario = {
   pagado: boolean;
 };
 
-const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
-
 function parseGoles(valor: string): number | null {
   const limpio = valor.trim();
   if (!/^\d{1,2}$/.test(limpio)) return null;
@@ -69,6 +67,7 @@ export default function Dashboard() {
   const [userId, setUserId] = useState<string>("");
   const [userName, setUserName] = useState<string>("");
   const [esAdmin, setEsAdmin] = useState<boolean>(false);
+  const [modoGratuito, setModoGratuito] = useState<boolean>(false);
 
   const [jornadas, setJornadas] = useState<Jornada[]>([]);
   const [jornadaActivaId, setJornadaActivaId] = useState<number | null>(null);
@@ -136,6 +135,7 @@ export default function Dashboard() {
           "Jugador";
         setUserName(nombre);
 
+        // Sincronizar reloj oficial midiendo latencia de red
         const t0 = Date.now();
         const { data: horaSrv } = await supabase.rpc("obtener_hora_servidor");
         const t1 = Date.now();
@@ -148,40 +148,51 @@ export default function Dashboard() {
           setAhora(new Date());
         }
 
-        const { data: adminCheck } = await supabase.rpc("es_admin");
-        if (activo && adminCheck === true) {
-          setEsAdmin(true);
-        }
-
-        const [resJornadas, resPartidos, resInscripciones, resPronosticos] =
-          await Promise.all([
-            supabase
-              .from("jornadas")
-              .select("id, nombre, estado, activa")
-              .order("id", { ascending: false }),
-            supabase
-              .from("partidos")
-              .select(
-                "id, equipo_local, equipo_visitante, fecha_hora, goles_local, goles_visitante, jornada_id"
-              )
-              .order("fecha_hora", { ascending: true }),
-            supabase
-              .from("inscripciones")
-              .select("jornada_id, pagado")
-              .eq("usuario_id", user.id),
-            supabase
-              .from("pronosticos")
-              .select(
-                "partido_id, prediccion_local, prediccion_visitante, puntos_obtenidos"
-              )
-              .eq("usuario_id", user.id),
-          ]);
+        const [
+          resAdmin,
+          resModoGratuito,
+          resJornadas,
+          resPartidos,
+          resInscripciones,
+          resPronosticos,
+        ] = await Promise.all([
+          supabase.rpc("es_admin"),
+          supabase.rpc("es_modo_gratuito"),
+          supabase
+            .from("jornadas")
+            .select("id, nombre, estado, activa")
+            .order("id", { ascending: false }),
+          supabase
+            .from("partidos")
+            .select(
+              "id, equipo_local, equipo_visitante, fecha_hora, goles_local, goles_visitante, jornada_id"
+            )
+            .order("fecha_hora", { ascending: true }),
+          supabase
+            .from("inscripciones")
+            .select("jornada_id, pagado")
+            .eq("usuario_id", user.id),
+          supabase
+            .from("pronosticos")
+            .select(
+              "partido_id, prediccion_local, prediccion_visitante, puntos_obtenidos"
+            )
+            .eq("usuario_id", user.id),
+        ]);
 
         if (resJornadas.error || resPartidos.error) {
           throw new Error("No se pudieron cargar los datos de la fecha.");
         }
 
         if (!activo) return;
+
+        if (!resAdmin.error && resAdmin.data === true) {
+          setEsAdmin(true);
+        }
+
+        if (!resModoGratuito.error && resModoGratuito.data === true) {
+          setModoGratuito(true);
+        }
 
         const listaJornadas = (resJornadas.data ?? []) as Jornada[];
         setJornadas(listaJornadas);
@@ -250,7 +261,7 @@ export default function Dashboard() {
   };
 
   const solicitarPoroto = async () => {
-    if (MODO_GRATUITO || !jornadaActivaId || !userId || solicitandoPoroto) return;
+    if (modoGratuito || !jornadaActivaId || !userId || solicitandoPoroto) return;
     setSolicitandoPoroto(true);
 
     const { error } = await supabase.from("inscripciones").insert([
@@ -329,7 +340,12 @@ export default function Dashboard() {
           guardado: true,
         },
       }));
-      await cargarRankings(jornadaActivaId);
+
+      // Solo refresca el ranking si el jugador aún no figuraba en la tabla (ej. 1ra jugada en modo gratuito)
+      const yaFiguraEnRanking = rankingFecha.some((p) => p.usuario_id === userId);
+      if (!yaFiguraEnRanking) {
+        await cargarRankings(jornadaActivaId);
+      }
     }
 
     setGuardandoPartidoId(null);
@@ -337,6 +353,7 @@ export default function Dashboard() {
 
   const formatFecha = (fechaString: string) => {
     return new Date(fechaString).toLocaleDateString("es-AR", {
+      timeZone: "America/Argentina/Buenos_Aires",
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -348,7 +365,7 @@ export default function Dashboard() {
   const jornadaActualObj = jornadas.find((j) => j.id === jornadaActivaId);
   const inscripcionActual =
     jornadaActivaId !== null ? inscripciones[jornadaActivaId] : undefined;
-  const estaHabilitadoParaJugar = MODO_GRATUITO
+  const estaHabilitadoParaJugar = modoGratuito
     ? true
     : Boolean(inscripcionActual?.pagado);
 
@@ -457,7 +474,7 @@ export default function Dashboard() {
 
           {jornadaActualObj && (
             <div className="w-full md:w-auto flex justify-end">
-              {MODO_GRATUITO ? (
+              {modoGratuito ? (
                 <span className="inline-flex items-center gap-2 bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold">
                   <Ticket className="w-4 h-4" /> Participación gratuita habilitada en{" "}
                   {jornadaActualObj.nombre}
@@ -799,7 +816,7 @@ export default function Dashboard() {
                 discusiones entre amigos para demostrar quién sabe más.
               </p>
               <p>
-                {MODO_GRATUITO
+                {modoGratuito
                   ? "🏆 Elegí la fecha abierta, cargá tus pronósticos gratis antes del pitazo inicial y competí por la punta."
                   : "🏆 Acreditá tu poroto en la fecha abierta, cargá tus pronósticos antes del pitazo inicial y competí por la punta."}
               </p>

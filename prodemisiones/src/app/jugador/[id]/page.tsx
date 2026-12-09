@@ -164,6 +164,7 @@ function PerfilContenido() {
                             ? new Date(p.fecha_hora).toLocaleDateString(
                                 "es-AR",
                                 {
+                                  timeZone: "America/Argentina/Buenos_Aires",
                                   day: "numeric",
                                   month: "short",
                                   hour: "2-digit",

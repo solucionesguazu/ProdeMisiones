@@ -1,9 +1,44 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MessageCircle } from "lucide-react";
-
-const MODO_GRATUITO = process.env.NEXT_PUBLIC_MODO_GRATUITO === "true";
+import { supabase } from "../../lib/supabase";
 
 export default function Reglas() {
+  const [modoGratuito, setModoGratuito] = useState<boolean>(false);
+  const [cargando, setCargando] = useState<boolean>(true);
+
+  useEffect(() => {
+    let activo = true;
+
+    const cargarModo = async () => {
+      const { data, error } = await supabase.rpc("es_modo_gratuito");
+      if (activo) {
+        if (!error && data === true) {
+          setModoGratuito(true);
+        }
+        setCargando(false);
+      }
+    };
+
+    cargarModo();
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  if (cargando) {
+    return (
+      <main className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+        <p className="text-slate-400 animate-pulse font-semibold">
+          Cargando reglamento oficial...
+        </p>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 flex flex-col items-center">
       <div className="w-full max-w-3xl mt-6 sm:mt-8 mb-20">
@@ -20,7 +55,7 @@ export default function Reglas() {
               ⚽ REGLAMENTO OFICIAL DEL PRODE MISIONES
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-2">
-              {MODO_GRATUITO
+              {modoGratuito
                 ? "Condiciones generales de participación gratuita, puntajes y reconocimientos"
                 : "Condiciones generales de participación, puntajes y premios"}
             </p>
@@ -35,7 +70,7 @@ export default function Reglas() {
               La participación en Prode Misiones implica la aceptación total e
               incondicional del presente reglamento.
             </p>
-            {MODO_GRATUITO ? (
+            {modoGratuito ? (
               <ul className="list-disc pl-5 space-y-2 text-slate-300 text-sm leading-relaxed">
                 <li>
                   La participación en esta edición es{" "}
@@ -145,7 +180,7 @@ export default function Reglas() {
               los participantes.
             </p>
 
-            {MODO_GRATUITO ? (
+            {modoGratuito ? (
               <>
                 <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-4">
                   <h3 className="text-sm font-bold text-emerald-300 uppercase tracking-wider mb-1">
@@ -284,7 +319,7 @@ export default function Reglas() {
                 resultados acertados.
               </li>
               <li>
-                {MODO_GRATUITO
+                {modoGratuito
                   ? "Si la igualdad continúa, el primer puesto podrá compartirse entre los participantes empatados."
                   : "Si la igualdad continúa, el premio podrá dividirse en partes iguales entre los participantes empatados."}
               </li>
@@ -426,11 +461,11 @@ export default function Reglas() {
           {/* 10. Cierre de Pronósticos / Fecha Límite de Pago */}
           <section className="space-y-2">
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              {MODO_GRATUITO
+              {modoGratuito
                 ? "⏰ 10. Cierre de Pronósticos"
                 : "⏰ 10. Fecha Límite de Pago"}
             </h2>
-            {MODO_GRATUITO ? (
+            {modoGratuito ? (
               <p className="text-slate-300 text-sm leading-relaxed">
                 La carga y edición de pronósticos se bloquea automáticamente en
                 el servidor{" "}
@@ -468,9 +503,9 @@ export default function Reglas() {
               <li>
                 Fallas técnicas de dispositivos, aplicaciones o navegadores.
               </li>
-              {!MODO_GRATUITO && <li>Comprobantes enviados fuera de término.</li>}
+              {!modoGratuito && <li>Comprobantes enviados fuera de término.</li>}
               <li>
-                {MODO_GRATUITO
+                {modoGratuito
                   ? "Errores cometidos por los participantes al momento de registrarse o cargar sus jugadas."
                   : "Errores cometidos por los participantes al momento de registrarse o realizar pagos."}
               </li>
@@ -498,13 +533,13 @@ export default function Reglas() {
               ¡Jugar compulsivamente es perjudicial para la Salud!
             </p>
             <h3 className="text-lg font-bold text-white mb-4">
-              {MODO_GRATUITO
+              {modoGratuito
                 ? "Dudas y consultas:"
                 : "Dudas y envío de comprobantes:"}
             </h3>
             <a
               href={
-                MODO_GRATUITO
+                modoGratuito
                   ? "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20y%20te%20responderemos%20a%20la%20brevedad"
                   : "https://wa.me/5493764803852?text=Hola,%20te%20comunicaste%20con%20el%20centro%20de%20asistencia%20de%20PRODE%20MISIONES,%20d%C3%A9janos%20tu%20consulta%20o%20comprobante%20y%20te%20responderemos%20a%20la%20brevedad"
               }
