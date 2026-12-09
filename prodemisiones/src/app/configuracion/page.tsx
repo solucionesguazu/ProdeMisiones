@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, User, Lock, Calendar, AlertTriangle } from "lucide-react";
+import { ArrowLeft, User, Lock, Calendar, AlertTriangle, ShieldCheck } from "lucide-react";
 
 function calcularEdad(fechaNac: string): number | null {
   if (!fechaNac) return null;
@@ -21,10 +21,12 @@ function calcularEdad(fechaNac: string): number | null {
 
 export default function Configuracion() {
   const [userId, setUserId] = useState<string>("");
+  const [userEmail, setUserEmail] = useState<string>("");
   const [nombreActual, setNombreActual] = useState<string>("");
   const [nuevoNombre, setNuevoNombre] = useState<string>("");
   const [confirmarNombre, setConfirmarNombre] = useState<string>("");
 
+  const [passwordActual, setPasswordActual] = useState<string>("");
   const [nuevaPassword, setNuevaPassword] = useState<string>("");
   const [confirmarPassword, setConfirmarPassword] = useState<string>("");
 
@@ -34,6 +36,7 @@ export default function Configuracion() {
   const [msgPerfil, setMsgPerfil] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
   const [msgPass, setMsgPass] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
   const [msgEdad, setMsgEdad] = useState<{ tipo: "ok" | "err"; texto: string } | null>(null);
+  const [msgEliminar, setMsgEliminar] = useState<string | null>(null);
 
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
   const [guardandoPass, setGuardandoPass] = useState(false);
@@ -55,6 +58,7 @@ export default function Configuracion() {
       }
 
       setUserId(user.id);
+      setUserEmail(user.email || "");
       const nombre =
         (user.user_metadata?.nombre as string | undefined)?.trim() ||
         user.email?.split("@")[0] ||
@@ -107,10 +111,26 @@ export default function Configuracion() {
     e.preventDefault();
     setMsgPass(null);
 
-    if (nuevaPassword.length < 6) {
+    if (!passwordActual) {
       setMsgPass({
         tipo: "err",
-        texto: "La nueva contraseña debe tener al menos 6 caracteres.",
+        texto: "Ingresá tu contraseña actual para confirmar el cambio.",
+      });
+      return;
+    }
+
+    if (nuevaPassword.length < 10) {
+      setMsgPass({
+        tipo: "err",
+        texto: "La nueva contraseña debe tener al menos 10 caracteres.",
+      });
+      return;
+    }
+
+    if (nuevaPassword === passwordActual) {
+      setMsgPass({
+        tipo: "err",
+        texto: "La nueva contraseña debe ser distinta a la actual.",
       });
       return;
     }
@@ -121,6 +141,22 @@ export default function Configuracion() {
     }
 
     setGuardandoPass(true);
+
+    // Reautenticación obligatoria antes de cambiar credenciales (SEG-09)
+    const { error: errorAuth } = await supabase.auth.signInWithPassword({
+      email: userEmail,
+      password: passwordActual,
+    });
+
+    if (errorAuth) {
+      setMsgPass({
+        tipo: "err",
+        texto: "La contraseña actual es incorrecta.",
+      });
+      setGuardandoPass(false);
+      return;
+    }
+
     const { error } = await supabase.auth.updateUser({
       password: nuevaPassword,
     });
@@ -128,9 +164,10 @@ export default function Configuracion() {
     if (error) {
       setMsgPass({
         tipo: "err",
-        texto: "No se pudo cambiar la contraseña. Intentá cerrando y abriendo sesión.",
+        texto: "No se pudo cambiar la contraseña. Intentá nuevamente.",
       });
     } else {
+      setPasswordActual("");
       setNuevaPassword("");
       setConfirmarPassword("");
       setMsgPass({ tipo: "ok", texto: "Contraseña actualizada con éxito." });
@@ -141,6 +178,15 @@ export default function Configuracion() {
   const handleActualizarEdad = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsgEdad(null);
+
+    const edadVerificada = calcularEdad(fechaNacimiento);
+    if (edadVerificada !== null && edadVerificada >= 18) {
+      setMsgEdad({
+        tipo: "err",
+        texto: "Tu mayoría de edad ya fue verificada y no puede modificarse.",
+      });
+      return;
+    }
 
     const edad = calcularEdad(nuevaFechaNacimiento);
     if (edad === null || edad < 18 || edad > 110) {
@@ -159,11 +205,11 @@ export default function Configuracion() {
     if (error) {
       setMsgEdad({
         tipo: "err",
-        texto: "No se pudo actualizar la fecha de nacimiento.",
+        texto: "No se pudo registrar la fecha de nacimiento.",
       });
     } else {
       setFechaNacimiento(nuevaFechaNacimiento);
-      setMsgEdad({ tipo: "ok", texto: "Edad actualizada correctamente." });
+      setMsgEdad({ tipo: "ok", texto: "Mayoría de edad verificada correctamente." });
     }
     setGuardandoEdad(false);
   };
@@ -171,14 +217,28 @@ export default function Configuracion() {
   const handleEliminarCuenta = async () => {
     if (!userId || eliminando) return;
     setEliminando(true);
+    setMsgEliminar(null);
 
-    await supabase.from("pronosticos").delete().eq("usuario_id", userId);
-    await supabase.from("inscripciones").delete().eq("usuario_id", userId);
-    await supabase.auth.signOut();
+    const { error } = await supabase.rpc("eliminar_mi_cuenta");
+
+    if (error) {
+      setMsgEliminar(
+        "No se pudo completar la baja de la cuenta. Intentá nuevamente o contactá a soporte."
+      );
+      setEliminando(false);
+      return;
+    }
+
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // El usuario ya fue eliminado en auth.users
+    }
     router.push("/");
   };
 
   const edadActual = calcularEdad(fechaNacimiento);
+  const edadBloqueada = edadActual !== null && edadActual >= 18;
 
   return (
     <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 pb-20">
@@ -277,16 +337,29 @@ export default function Configuracion() {
           <form onSubmit={handleActualizarPassword} className="space-y-3">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
+                Contraseña actual
+              </label>
+              <input
+                type="password"
+                required
+                value={passwordActual}
+                onChange={(e) => setPasswordActual(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                placeholder="Ingresá tu contraseña actual"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
                 Nueva contraseña
               </label>
               <input
                 type="password"
-                minLength={6}
+                minLength={10}
                 required
                 value={nuevaPassword}
                 onChange={(e) => setNuevaPassword(e.target.value)}
                 className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-                placeholder="Mínimo 6 caracteres"
+                placeholder="Mínimo 10 caracteres"
               />
             </div>
             <div>
@@ -295,7 +368,7 @@ export default function Configuracion() {
               </label>
               <input
                 type="password"
-                minLength={6}
+                minLength={10}
                 required
                 value={confirmarPassword}
                 onChange={(e) => setConfirmarPassword(e.target.value)}
@@ -325,39 +398,50 @@ export default function Configuracion() {
             </strong>
           </p>
 
-          {msgEdad && (
-            <div
-              className={`p-3 rounded-lg mb-4 text-xs font-semibold ${
-                msgEdad.tipo === "ok"
-                  ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400"
-                  : "bg-red-500/15 border border-red-500/40 text-red-400"
-              }`}
-            >
-              {msgEdad.texto}
+          {edadBloqueada ? (
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3.5 text-xs text-emerald-300 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <span>
+                Mayoría de edad verificada ({fechaNacimiento}). Por seguridad regulatoria, este dato no puede modificarse una vez confirmado.
+              </span>
             </div>
-          )}
+          ) : (
+            <>
+              {msgEdad && (
+                <div
+                  className={`p-3 rounded-lg mb-4 text-xs font-semibold ${
+                    msgEdad.tipo === "ok"
+                      ? "bg-emerald-500/15 border border-emerald-500/40 text-emerald-400"
+                      : "bg-red-500/15 border border-red-500/40 text-red-400"
+                  }`}
+                >
+                  {msgEdad.texto}
+                </div>
+              )}
 
-          <form onSubmit={handleActualizarEdad} className="space-y-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Fecha de nacimiento
-              </label>
-              <input
-                type="date"
-                required
-                value={nuevaFechaNacimiento}
-                onChange={(e) => setNuevaFechaNacimiento(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none [color-scheme:dark]"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={guardandoEdad}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
-            >
-              {guardandoEdad ? "Guardando..." : "Guardar fecha"}
-            </button>
-          </form>
+              <form onSubmit={handleActualizarEdad} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Fecha de nacimiento
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={nuevaFechaNacimiento}
+                    onChange={(e) => setNuevaFechaNacimiento(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2 text-sm focus:border-emerald-500 focus:outline-none [color-scheme:dark]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={guardandoEdad}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors disabled:opacity-50"
+                >
+                  {guardandoEdad ? "Guardando..." : "Verificar fecha"}
+                </button>
+              </form>
+            </>
+          )}
         </section>
 
         {/* TARJETA 4: ZONA DE PELIGRO */}
@@ -366,22 +450,26 @@ export default function Configuracion() {
             <AlertTriangle className="w-5 h-5" /> Zona de Peligro
           </h2>
           <p className="text-xs text-slate-400 mb-4">
-            Al dar de baja tu participación se eliminan tus pronósticos cargados
-            y se cierra tu sesión. Esta acción no se puede deshacer.
+            Al eliminar tu cuenta se borran de forma permanente tu usuario, tus inscripciones y todos tus pronósticos cargados. Esta acción no se puede deshacer.
           </p>
+
+          {msgEliminar && (
+            <div className="p-3 rounded-lg mb-4 text-xs font-semibold bg-red-500/15 border border-red-500/40 text-red-400">
+              {msgEliminar}
+            </div>
+          )}
 
           {!confirmarEliminar ? (
             <button
               onClick={() => setConfirmarEliminar(true)}
               className="bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/40 font-bold px-5 py-2.5 rounded-lg text-sm transition-colors"
             >
-              Eliminar mi participación
+              Eliminar mi cuenta definitivamente
             </button>
           ) : (
             <div className="bg-red-950/40 border border-red-500/40 p-4 rounded-xl space-y-3">
               <p className="text-xs text-red-200 font-semibold">
-                ¿Confirmás que querés borrar todos tus pronósticos y salir del
-                torneo?
+                ¿Confirmás que querés eliminar tu cuenta, tus puntos y todos tus pronósticos?
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -389,10 +477,14 @@ export default function Configuracion() {
                   disabled={eliminando}
                   className="bg-red-600 hover:bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-xs transition-colors disabled:opacity-50"
                 >
-                  {eliminando ? "Eliminando..." : "Sí, confirmar baja"}
+                  {eliminando ? "Eliminando cuenta..." : "Sí, eliminar definitivamente"}
                 </button>
                 <button
-                  onClick={() => setConfirmarEliminar(false)}
+                  onClick={() => {
+                    setConfirmarEliminar(false);
+                    setMsgEliminar(null);
+                  }}
+                  disabled={eliminando}
                   className="bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold px-4 py-2 rounded-lg text-xs transition-colors"
                 >
                   Cancelar

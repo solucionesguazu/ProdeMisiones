@@ -45,8 +45,8 @@ export default function ActualizarPassword() {
     e.preventDefault();
     setError(null);
 
-    if (nuevaPassword.length < 6) {
-      setError("La nueva contraseña debe tener al menos 6 caracteres.");
+    if (nuevaPassword.length < 10) {
+      setError("La nueva contraseña debe tener al menos 10 caracteres.");
       return;
     }
 
@@ -133,12 +133,12 @@ export default function ActualizarPassword() {
                 </label>
                 <input
                   type="password"
-                  minLength={6}
+                  minLength={10}
                   required
                   value={nuevaPassword}
                   onChange={(e) => setNuevaPassword(e.target.value)}
                   className="w-full bg-slate-900 border border-slate-700 text-white rounded-lg px-4 py-2.5 focus:outline-none focus:border-emerald-500"
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 10 caracteres"
                 />
               </div>
 
@@ -148,7 +148,7 @@ export default function ActualizarPassword() {
                 </label>
                 <input
                   type="password"
-                  minLength={6}
+                  minLength={10}
                   required
                   value={confirmarPassword}
                   onChange={(e) => setConfirmarPassword(e.target.value)}
