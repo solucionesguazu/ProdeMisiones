@@ -1,4 +1,4 @@
-// v2 - silueta escudo
+// v3 - escudo transparente
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
