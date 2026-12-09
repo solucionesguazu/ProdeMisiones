@@ -1,3 +1,4 @@
+// v2 - silueta escudo
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -40,7 +41,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "/icon-512.png",
-      badge: "/icon-512.png",
+      badge: "/badge-96.png",
       vibrate: [200, 100, 200],
       data: { url: data.url || "/dashboard" },
     })
