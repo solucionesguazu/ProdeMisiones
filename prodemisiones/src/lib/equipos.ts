@@ -126,7 +126,7 @@ const CATALOGO_EQUIPOS: Record<string, InfoEquipo> = {
   "VELEZ": { sigla: "VEL", escudo: "/escudos/velez.png" },
   "VELEZ SARSFIELD": { sigla: "VEL", escudo: "/escudos/velez.png" },
 
-  // Internacionales (nombres y siglas)
+  // Internacionales (nombres, variantes y siglas)
   "ARS": { sigla: "ARS", escudo: "/escudos/arsenal.png" },
   "ARSENAL": { sigla: "ARS", escudo: "/escudos/arsenal.png" },
 
@@ -135,11 +135,40 @@ const CATALOGO_EQUIPOS: Record<string, InfoEquipo> = {
   "ATHLETIC CLUB": { sigla: "ATL", escudo: "/escudos/athletic club.png" },
   "ATHLETIC BILBAO": { sigla: "ATL", escudo: "/escudos/athletic club.png" },
 
+  "FCB": { sigla: "FCB", escudo: "/escudos/barcelona.png" },
+  "BARCELONA": { sigla: "FCB", escudo: "/escudos/barcelona.png" },
+  "FC BARCELONA": { sigla: "FCB", escudo: "/escudos/barcelona.png" },
+
+  "BVB": { sigla: "BVB", escudo: "/escudos/borussia dortmund.png" },
+  "DOR": { sigla: "BVB", escudo: "/escudos/borussia dortmund.png" },
+  "DORTMUND": { sigla: "BVB", escudo: "/escudos/borussia dortmund.png" },
+  "BORUSSIA DORTMUND": { sigla: "BVB", escudo: "/escudos/borussia dortmund.png" },
+
   "CHE": { sigla: "CHE", escudo: "/escudos/chelsea.png" },
   "CHELSEA": { sigla: "CHE", escudo: "/escudos/chelsea.png" },
 
+  "FCA": { sigla: "FCA", escudo: "/escudos/fc augsburg.png" },
+  "AUG": { sigla: "FCA", escudo: "/escudos/fc augsburg.png" },
+  "AUGSBURG": { sigla: "FCA", escudo: "/escudos/fc augsburg.png" },
+  "FC AUGSBURG": { sigla: "FCA", escudo: "/escudos/fc augsburg.png" },
+
+  "LEE": { sigla: "LEE", escudo: "/escudos/leeds united.png" },
+  "LUFC": { sigla: "LEE", escudo: "/escudos/leeds united.png" },
+  "LEEDS": { sigla: "LEE", escudo: "/escudos/leeds united.png" },
+  "LEEDS UNITED": { sigla: "LEE", escudo: "/escudos/leeds united.png" },
+
   "LIV": { sigla: "LIV", escudo: "/escudos/liverpool.png" },
   "LIVERPOOL": { sigla: "LIV", escudo: "/escudos/liverpool.png" },
+
+  "MAL": { sigla: "MAL", escudo: "/escudos/malaga.png" },
+  "MCF": { sigla: "MAL", escudo: "/escudos/malaga.png" },
+  "MALAGA": { sigla: "MAL", escudo: "/escudos/malaga.png" },
+  "MALAGA CF": { sigla: "MAL", escudo: "/escudos/malaga.png" },
+
+  "MCI": { sigla: "MCI", escudo: "/escudos/manchester city.png" },
+  "MCY": { sigla: "MCI", escudo: "/escudos/manchester city.png" },
+  "MAN CITY": { sigla: "MCI", escudo: "/escudos/manchester city.png" },
+  "MANCHESTER CITY": { sigla: "MCI", escudo: "/escudos/manchester city.png" },
 
   "REM": { sigla: "REM", escudo: "/escudos/real madrid.png" },
   "RMA": { sigla: "REM", escudo: "/escudos/real madrid.png" },
@@ -157,15 +186,18 @@ export const LISTA_EQUIPOS_SUGERIDOS = [
   "ATHLETIC CLUB",
   "ATLETICO TUCUMAN",
   "BANFIELD",
+  "BARCELONA",
   "BARRACAS CENTRAL",
   "BELGRANO",
   "BOCA JUNIORS",
+  "BORUSSIA DORTMUND",
   "CENTRAL CORDOBA",
   "CHELSEA",
   "DEFENSA Y JUSTICIA",
   "DEPORTIVO RIESTRA",
   "ESTUDIANTES DE LA PLATA",
   "ESTUDIANTES DE RIO CUARTO",
+  "FC AUGSBURG",
   "GIMNASIA DE CORDOBA",
   "GIMNASIA DE LA PLATA",
   "HURACAN",
@@ -173,7 +205,10 @@ export const LISTA_EQUIPOS_SUGERIDOS = [
   "INDEPENDIENTE RIVADAVIA",
   "INSTITUTO",
   "LANUS",
+  "LEEDS UNITED",
   "LIVERPOOL",
+  "MALAGA",
+  "MANCHESTER CITY",
   "NEWELL'S",
   "PLATENSE",
   "RACING CLUB",
