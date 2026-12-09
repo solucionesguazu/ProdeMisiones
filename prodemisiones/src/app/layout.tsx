@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Image from "next/image";
+import RegistrarPWA from "../components/RegistrarPWA";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,12 +14,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0f172a",
+};
+
 export const metadata: Metadata = {
   title: "Prode Misiones",
   description: "Jugá al prode con tus amigos",
   icons: {
     icon: "/logo.jpg",
     apple: "/logo.jpg",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Prode Misiones",
   },
 };
 
@@ -50,6 +60,7 @@ export default function RootLayout({
         </body>
       ) : (
         <body className="min-h-full flex flex-col bg-slate-900 text-white">
+          <RegistrarPWA />
           <div className="flex-grow">{children}</div>
 
           <footer className="w-full text-center py-6 text-xs text-slate-400 tracking-widest font-medium select-none bg-slate-900 border-t border-slate-800">
