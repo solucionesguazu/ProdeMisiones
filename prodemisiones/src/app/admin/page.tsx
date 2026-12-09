@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import EquipoBadge from "../../components/EquipoBadge";
+import PanelNotificacionesAdmin from "../../components/PanelNotificacionesAdmin";
 import { LISTA_EQUIPOS_SUGERIDOS } from "../../lib/equipos";
 
 type Jornada = {
@@ -381,6 +382,9 @@ export default function AdminPanel() {
             <ArrowLeft className="w-4 h-4 mr-2" /> Volver al Juego
           </Link>
         </header>
+
+        {/* PANEL DE ENVÍO DE NOTIFICACIONES PUSH */}
+        <PanelNotificacionesAdmin />
 
         {/* GESTIÓN DE JORNADAS */}
         <div className="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-lg mb-6">

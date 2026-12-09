@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import EquipoBadge from "../../components/EquipoBadge";
+import BotonNotificaciones from "../../components/BotonNotificaciones";
 
 type Jornada = {
   id: number;
@@ -380,7 +381,7 @@ export default function Dashboard() {
   return (
     <main className="min-h-screen bg-slate-900 text-white p-4 sm:p-6 pb-20">
       <div className="max-w-6xl mx-auto">
-        <header className="flex flex-col sm:flex-row justify-between items-center mb-8 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl gap-4">
+        <header className="flex flex-col sm:flex-row justify-between items-center mb-6 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl gap-4">
           <div className="flex items-center gap-4">
             <Image
               src="/logo.jpg"
@@ -427,6 +428,9 @@ export default function Dashboard() {
             </button>
           </div>
         </header>
+
+        {/* BOTÓN DE ACTIVACIÓN DE NOTIFICACIONES PUSH */}
+        <BotonNotificaciones />
 
         {errorCarga && (
           <div className="bg-red-500/10 border border-red-500/40 text-red-300 p-4 rounded-xl mb-6 text-sm">
